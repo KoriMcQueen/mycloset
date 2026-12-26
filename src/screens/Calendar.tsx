@@ -62,7 +62,7 @@ export function Calendar() {
               style={n === 0 ? { gridColumnStart: first + 1 } : undefined}
               className={`relative aspect-[4/5] rounded p-0.5 pt-5 ${log ? 'bg-tile text-on-tile' : 'bg-card'} ${d === day ? 'outline-2 outline-ink' : ''}`}>
               <span className={`absolute start-1 top-0.5 grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs tabular-nums ${d === today() ? 'bg-wine font-bold text-on-wine' : ''}`}>{n + 1}</span>
-              {log && <FlatLook items={lookOf(log).items} layout={lookOf(log).outfit?.layout} className="size-full" />}
+              {log && <FlatLook small items={lookOf(log).items} layout={lookOf(log).outfit?.layout} className="size-full" />}
             </button>
           );
         })}
@@ -79,7 +79,7 @@ export function Calendar() {
             return (
               <li key={l.id} className="relative">
                 <button type="button" disabled={!outfit} onClick={() => outfit && go(`outfit-${outfit.id}`)} className="block w-full text-start">
-                  <FlatLook items={worn} layout={outfit?.layout} className="aspect-[4/5] rounded bg-tile" />
+                  <FlatLook small items={worn} layout={outfit?.layout} className="aspect-[4/5] rounded bg-tile" />
                   {worn.length > 0 && <span className="mt-2 block px-1">{outfit ? vibeName(vibeFor(outfit, worn)) : t('deleted_outfit')}</span>}
                 </button>
                 <IconButton label={t('remove')} className="absolute! end-1 top-1 bg-card" onClick={() => { void db.logs.delete(l.id); toast(t('day_removed'), () => void db.logs.put(l)); }}><X size={18} /></IconButton>
@@ -94,8 +94,8 @@ export function Calendar() {
             <ul className="grid grid-cols-2 gap-x-2 gap-y-4 pt-3">
               {looks.map(({ outfit, items: worn, title }) => (
                 <li key={outfit.id}>
-                  <button type="button" onClick={() => { void logOutfit(outfit, worn, day); useDay.setState({ choosing: false }); }} className="block w-full text-start [contain-intrinsic-size:auto_240px] [content-visibility:auto]">
-                    <FlatLook items={worn} layout={outfit.layout} className="aspect-[4/5] rounded bg-tile" /><span className="mt-1.5 block px-1">{title}</span>
+                  <button type="button" onClick={() => { void logOutfit(outfit, worn, day); useDay.setState({ choosing: false }); }} className="block w-full text-start">
+                    <FlatLook small items={worn} layout={outfit.layout} className="aspect-[4/5] rounded bg-tile" /><span className="mt-1.5 block px-1">{title}</span>
                   </button>
                 </li>
               ))}

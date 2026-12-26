@@ -64,7 +64,7 @@ export function shuffleSlots(slots: ClothingItem[][], fixed: (ClothingItem | und
 
 /** New outfits from the closet, best first, each with a different top or bottom. */
 export function suggestLooks(items: ClothingItem[], { season, style, count = 6, known = [] }: { season?: Season; style?: Style; count?: number; known?: string[][] }, random = Math.random) {
-  const ready = items.filter((i) => !i.manualLaundry && (!season || !i.seasons.length || !isCloth(i) || i.seasons.includes(season)));
+  const ready = items.filter((i) => !season || !i.seasons.length || !isCloth(i) || i.seasons.includes(season));
   const of = (c: Category) => {
     const all = ready.filter((i) => i.category === c && !(c === 'top' && needsBase(i)));
     if (!style) return all;

@@ -26,15 +26,14 @@ describe('colour', () => {
 describe('filters', () => {
   const items = [
     newItem({ id: 'a', category: 'top', brand: 'ZARA', seasons: ['winter'], sortOrder: 2, price: 100 }),
-    newItem({ id: 'b', category: 'bottom', brand: 'H&M', seasons: ['summer', 'winter'], manualLaundry: true, sortOrder: 1 }),
+    newItem({ id: 'b', category: 'bottom', brand: 'H&M', seasons: ['summer', 'winter'], sortOrder: 1 }),
     newItem({ id: 'c', category: 'top', brand: 'H&M', seasons: ['summer'], sortOrder: 3, price: 0 }),
   ];
   const ids = (p: object) => filterItems(items, { ...NO_FILTERS, ...p }, (i) => `${i.brand} ${i.category}`).map((i) => i.id);
   it('keeps my order', () => expect(ids({})).toEqual(['b', 'a', 'c']));
   it('matches any choice in a group and every group', () => expect(ids({ seasons: ['winter'], brands: ['H&M'] })).toEqual(['b']));
-  it('splits by laundry', () => { expect(ids({ status: 'laundry' })).toEqual(['b']); expect(ids({ status: 'available' })).toEqual(['a', 'c']); });
   it('needs every search word', () => expect(ids({ query: 'h&m TOP' })).toEqual(['c']));
-  it('has a reset value for every filter', () => expect(Object.keys(NO_FILTERS).sort()).toEqual(['brands', 'category', 'colors', 'query', 'seasons', 'sort', 'status', 'styles']));
+  it('has a reset value for every filter', () => expect(Object.keys(NO_FILTERS).sort()).toEqual(['brands', 'category', 'colors', 'query', 'seasons', 'sort', 'styles']));
   it('puts items without a price last', () => expect(ids({ sort: 'price' })).toEqual(['a', 'c', 'b']));
 });
 

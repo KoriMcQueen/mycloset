@@ -1,30 +1,37 @@
 import { ArrowLeft, ArrowRight, X } from 'lucide-react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { create } from 'zustand';
 import { db, UNDO_TIME, unpackImage } from '../db';
 import { t, useLang } from '../i18n';
+import { enter, leave } from '../lib/photos';
 import { goBack } from '../nav';
 import { SPRING } from './motion';
 
-export const useImage = (id: string | undefined) => {
-  const [url, setUrl] = useState<string>();
-  useEffect(() => {
-    if (!id) return setUrl(undefined);
-    let made: string | undefined;
+const useImage = (id: string | undefined) => {
+  const [shown, setShown] = useState<{ id: string; url?: string }>();
+  // Before the first paint, so a photo that is already open does not blink.
+  useLayoutEffect(() => {
+    if (!id) return;
     let gone = false;
-    void db.images.get(id).then((row) => {
-      if (gone || !row) return;
-      made = URL.createObjectURL(unpackImage(row));
-      setUrl(made);
-    });
-    return () => {
-      gone = true;
-      if (made) URL.revokeObjectURL(made);
-    };
+    const { url, wait } = enter(id);
+    if (url) setShown({ id, url }); else void wait.then((u) => { if (!gone) setShown({ id, url: u }); });
+    return () => { gone = true; leave(id); };
   }, [id]);
-  return url;
+  return shown?.id === id ? shown?.url : undefined;
 };
+
+/** True while the element is near the screen. */
+export function useNear(ref: React.RefObject<Element | null>, on: boolean) {
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    if (!on) return;
+    const watch = new IntersectionObserver((list) => setNear(list[list.length - 1].isIntersecting), { rootMargin: '700px 300px' });
+    watch.observe(ref.current!);
+    return () => watch.disconnect();
+  }, [ref, on]);
+  return near;
+}
 
 export function Photo({ id, alt, className = '', onReady }: { id?: string; alt: string; className?: string; onReady?: (img: HTMLImageElement) => void }) {
   const url = useImage(id);
@@ -37,7 +44,7 @@ export function Photo({ id, alt, className = '', onReady }: { id?: string; alt: 
     reader.onload = () => setInline({ id: row.id, url: reader.result as string });
     reader.readAsDataURL(unpackImage(row));
   };
-  return url ? <img src={inline?.id === id ? inline?.url : url} onLoad={(e) => onReady?.(e.currentTarget)} onError={() => void retry()} alt={alt} className={`object-contain ${className}`} draggable={false} /> : <span className={className} />;
+  return url ? <img src={inline?.id === id ? inline?.url : url} onLoad={(e) => onReady?.(e.currentTarget)} onError={() => void retry()} alt={alt} decoding="async" className={`object-contain ${className}`} draggable={false} /> : <span className={className} />;
 }
 
 export function Button({ kind = 'main', className = '', ...props }: React.ComponentProps<'button'> & { kind?: 'main' | 'quiet' | 'danger' }) {

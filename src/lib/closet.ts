@@ -8,11 +8,10 @@ export interface Filters {
   seasons: Season[];
   styles: Style[];
   brands: string[];
-  status?: 'available' | 'laundry';
   sort: 'mine' | 'newest' | 'brand' | 'price';
 }
 
-export const NO_FILTERS: Filters = { query: '', category: undefined, status: undefined, colors: [], seasons: [], styles: [], brands: [], sort: 'mine' };
+export const NO_FILTERS: Filters = { query: '', category: undefined, colors: [], seasons: [], styles: [], brands: [], sort: 'mine' };
 
 const any = <T,>(wanted: T[], has: T[]) => !wanted.length || wanted.some((w) => has.includes(w));
 
@@ -22,7 +21,6 @@ export function filterItems(items: ClothingItem[], f: Filters, label: (i: Clothi
   return items
     .filter((i) => {
       if (f.category && i.category !== f.category) return false;
-      if (f.status && (f.status === 'laundry') !== i.manualLaundry) return false;
       if (!any(f.colors, i.colors.map((c) => c.name))) return false;
       if (!any(f.seasons, i.seasons) || !any(f.styles, i.styles)) return false;
       if (!any(f.brands, i.brand ? [i.brand] : [])) return false;

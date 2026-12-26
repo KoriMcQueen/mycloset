@@ -58,9 +58,9 @@ export function Outfits() {
         <ul className="mt-6 grid grid-cols-2 gap-x-2 gap-y-6 px-2 sm:grid-cols-3 md:grid-cols-4">
           {all.map(({ outfit, items, title }) => (
             <li key={outfit.id}>
-              <button type="button" onClick={() => go(`outfit-${outfit.id}`)} className="tile block w-full text-start [contain-intrinsic-size:auto_320px] [content-visibility:auto]">
+              <button type="button" onClick={() => go(`outfit-${outfit.id}`)} className="tile block w-full text-start">
                 <span onPointerDownCapture={followLight} onPointerMove={followLight} className="spotlight relative block rounded bg-tile p-2 shadow-[0_1px_2px_rgb(22_24_29/0.08)]">
-                  {figure ? <LookPhoto outfitId={outfit.id} items={items} className="aspect-[5/8]" /> : <FlatLook items={items} layout={outfit.layout} className="aspect-[4/5]" />}
+                  {figure ? <LookPhoto outfitId={outfit.id} items={items} className="aspect-[5/8]" /> : <FlatLook small items={items} layout={outfit.layout} className="aspect-[4/5]" />}
                 </span>
                 <span className="mt-2 block truncate px-2 leading-tight">{title}</span>
               </button>
@@ -135,7 +135,7 @@ export function WornIn({ itemId }: { itemId: string }) {
       <div className="scroller gap-2 px-5">
         {looks.map(({ outfit, items }) => (
           <button key={outfit.id} type="button" aria-label={outfitTitle(outfit, items)} onClick={() => go(`outfit-${outfit.id}`)} className="w-24 shrink-0 rounded bg-tile p-1.5">
-            {figure ? <LookPhoto outfitId={outfit.id} items={items} className="aspect-[5/8]" /> : <FlatLook items={items} layout={outfit.layout} className="aspect-[4/5]" />}
+            {figure ? <LookPhoto outfitId={outfit.id} items={items} className="aspect-[5/8]" /> : <FlatLook small items={items} layout={outfit.layout} className="aspect-[4/5]" />}
           </button>
         ))}
       </div>

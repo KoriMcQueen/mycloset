@@ -3,6 +3,7 @@ import {
   CATEGORIES, COLORS, CURRENCIES, SEASONS, STYLES, SUBCATEGORIES,
   type Base, type CalendarLog, type ClothingItem, type ItemColor, type Outfit, type Placed,
 } from '../types';
+import { TINY } from './photos';
 import { LOOK } from '../look/figure';
 import { extractColors } from './color';
 import { finishImage, normalizePhoto } from './image';
@@ -33,7 +34,7 @@ export async function createBackup(onProgress: (ratio: number) => void): Promise
     items: live(await db.items.toArray()), outfits: live(await db.outfits.toArray()),
     logs: live(await db.logs.toArray()), trips: live(await db.trips.toArray()), images: {},
   };
-  const ids = ((await db.images.toCollection().primaryKeys()) as string[]).filter((id) => !id.startsWith(LOOK));
+  const ids = ((await db.images.toCollection().primaryKeys()) as string[]).filter((id) => !id.startsWith(LOOK) && !id.startsWith(TINY));
   async function* files() {
     for (const [n, id] of ids.entries()) {
       const row = await db.images.get(id);
@@ -87,8 +88,7 @@ export function cleanItem(raw: Record<string, unknown>, index: number): Clothing
     price: num(raw.price, 0, 1e7), currency: pick(CURRENCIES, raw.currency) ?? 'ILS',
     purchaseDate: date(raw.purchaseDate), rating: num(raw.rating, 1, 5),
     sortOrder: num(raw.sortOrder, -1e14, 1e14) ?? index,
-    washAfterWears: num(raw.washAfterWears, 1, 99), lastWashedOn: date(raw.lastWashedOn),
-    fit: cleanFit(raw.fit), manualLaundry: raw.manualLaundry === true, tagSource: raw.tagSource === 'ai' ? 'ai' : 'manual',
+    fit: cleanFit(raw.fit), tagSource: raw.tagSource === 'ai' ? 'ai' : 'manual',
   };
 }
 

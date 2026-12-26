@@ -46,13 +46,11 @@ test('the occasion decides how dressed up it is', () => {
   expect(subs(sport)).not.toContain('trousers');
 });
 
-test('wishes, laundry, refusals and recent wear are respected', () => {
+test('wishes, refusals and recent wear are respected', () => {
   for (const look of propose(closet(), { today: cold.date, seed: 'c', wish: { avoid: ['jeans', 'black'] } })) {
     expect(look.items.some((i) => i.subcategory === 'jeans' || (i.category !== 'accessory' && i.colors[0].name === 'black'))).toBe(false);
   }
   expect(propose(closet(), { today: cold.date, seed: 'c', wish: { want: ['burgundy'] } })[0].items.some((i) => i.colors[0].name === 'burgundy')).toBe(true);
-  const dirty = items.map((i) => (i.subcategory === 'knit' ? { ...i, manualLaundry: true } : i));
-  expect(propose(closet({ items: dirty }), { today: cold.date, seed: 'c' }).flatMap(subs)).not.toContain('knit');
   const [first] = propose(closet(), { today: cold.date, seed: 'c', day: cold });
   const ids = first.items.map((i) => i.id);
   expect(propose(closet({ nos: [ids] }), { today: cold.date, seed: 'c', day: cold }).map((i) => i.key)).not.toContain(first.key);

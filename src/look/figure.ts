@@ -43,6 +43,8 @@ let queue: Promise<unknown> = Promise.resolve();
 /** A still of the dressed figure for the outfit grid. One at a time, all with the same 3D canvas. */
 export function photograph(items: ClothingItem[]): Promise<Blob> {
   const shot = queue.then(async () => {
+    // A breath between pictures keeps the screen answering while a grid fills up.
+    await new Promise((r) => setTimeout(r, 80));
     if (!camera) {
       const canvas = document.createElement('canvas');
       canvas.width = SHOT.w;

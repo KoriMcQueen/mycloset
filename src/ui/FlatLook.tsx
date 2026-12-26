@@ -1,6 +1,8 @@
 import type { ClothingItem, Placed, Subcategory } from '../types';
 import { itemTitle } from '../i18n';
-import { Photo } from './parts';
+import { TINY } from '../lib/photos';
+import { Photo, useNear } from './parts';
+import { useRef } from 'react';
 
 /** The board is 400 x 500. */
 export const BOARD = { w: 400, h: 500 };
@@ -70,7 +72,9 @@ export function layFlat(items: ClothingItem[]): Spot[] {
 }
 
 /** The pieces of an outfit side by side, without the figure. */
-export function FlatLook({ items, layout, onOpen, className = '' }: { items: ClothingItem[]; layout?: Placed[]; onOpen?: (item: ClothingItem) => void; className?: string }) {
+export function FlatLook({ items, layout, onOpen, small = false, className = '' }: { items: ClothingItem[]; layout?: Placed[]; /** For grids: light photos, loaded only near the screen. */ small?: boolean; onOpen?: (item: ClothingItem) => void; className?: string }) {
+  const box = useRef<HTMLSpanElement>(null);
+  const near = useNear(box, small);
   const free = layout && items.every((i) => layout.some((p) => p.itemId === i.id));
   const spots: (Spot & { turn?: number })[] = free
     ? [...layout].sort((a, b) => a.z - b.z).flatMap((p) => {
@@ -81,12 +85,12 @@ export function FlatLook({ items, layout, onOpen, className = '' }: { items: Clo
     })
     : layFlat(items);
   return (
-    <span className={`grid place-items-center [container-type:size] ${className}`}>
+    <span ref={box} className={`grid place-items-center [container-type:size] ${className}`}>
       <span className="relative block aspect-[4/5] w-[min(100cqw,80cqh)]" dir="ltr">
-        {spots.map(({ item, x, y, w, h, turn }) => {
+        {(!small || near) && spots.map(({ item, x, y, w, h, turn }) => {
           const style = { left: `${(x / BOARD.w) * 100}%`, top: `${(y / BOARD.h) * 100}%`, width: `${(w / BOARD.w) * 100}%`, height: `${(h / BOARD.h) * 100}%`, rotate: turn ? `${turn}deg` : undefined };
           // Large views use the full photo, small ones the thumbnail.
-          const photo = <Photo id={onOpen ? item.imageId ?? item.thumbId : item.thumbId} alt="" className="block size-full" />;
+          const photo = <Photo id={small ? item.thumbId && TINY + item.thumbId : onOpen ? item.imageId ?? item.thumbId : item.thumbId} alt="" className="block size-full" />;
           return onOpen
             ? <button key={item.id} type="button" aria-label={[item.brand, itemTitle(item)].filter(Boolean).join(' ')} onClick={() => onOpen(item)} style={style} className="absolute transition-transform active:opacity-70">{photo}</button>
             : <span key={item.id} style={style} className="absolute">{photo}</span>;

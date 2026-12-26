@@ -84,9 +84,6 @@ export interface ClothingItem extends Base {
   purchaseDate?: string;
   rating?: number;
   sortOrder: number;
-  washAfterWears?: number;
-  lastWashedOn?: string;
-  manualLaundry: boolean;
   tagSource: 'manual' | 'ai';
   /** Hints for dressing the figure. */
   fit?: Fit;

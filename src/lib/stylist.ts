@@ -67,7 +67,7 @@ export const keyOf = (items: { id: string }[]) => items.map((i) => i.id).sort().
 /** Picks outfits for the day: ones already saved and new ones, scored the same way. */
 export function propose(closet: Closet, { wish = {}, day, today, seed, count = 3, seen }: Ask): Idea[] {
   const random = seeded(seed);
-  const items = closet.items.filter((i) => !i.manualLaundry);
+  const items = closet.items;
   const byId = new Map(items.map((i) => [i.id, i]));
   // Evenings are cooler than the middle of the day.
   const late = wish.date || wish.style === 'evening';
@@ -158,18 +158,19 @@ export function propose(closet: Closet, { wish = {}, day, today, seed, count = 3
   // On an ordinary day the ideas also differ in kind: say a smart one, a street one and a sporty one.
   const open = !wish.style && !wish.date && !wants.length;
   const vibes = new Set<string>();
-  for (const strict of open ? [true, false] : [false]) for (const o of options) {
+  // Each round asks for less, and only runs if there are not enough ideas yet.
+  for (const round of open ? ['kinds', 'pieces', 'tops'] : ['pieces', 'tops']) for (const o of options) {
     if (chosen.length === count) break;
-    if (strict && vibes.has(vibeOf(o.items))) continue;
+    if (round === 'kinds' && vibes.has(vibeOf(o.items))) continue;
     if (o.outfitId && fresh && kept >= Math.max(1, Math.floor(count / 3))) continue;
     // Once one idea has what was asked for, one without it would look like a mistake.
     if (chosen.length && granted(o.items) < granted(chosen[0].items)) continue;
     const main = o.items.filter((i) => i.category === 'top' || i.category === 'bottom' || i.category === 'dress');
     // Each idea brings its own top and bottom, so three ideas are three choices.
     // A piece that was asked for may come back.
-    if (main.some((i) => used.has(i.id) && !wants.some((w) => matches(i, w)))) continue;
+    if (main.some((i) => used.has(i.id) && (round !== 'tops' || i.category !== 'bottom') && !wants.some((w) => matches(i, w)))) continue;
     const look = o.outfitId ? o.items : [...o.items, ...extras(o.items, items, random).filter((i) => !(wish.avoid ?? []).some((w) => matches(i, w)))];
-    if (!allowed(look)) continue;
+    if (!allowed(look) || chosen.some((c) => c.key === keyOf(look))) continue;
     main.forEach((i) => used.add(i.id));
     vibes.add(vibeOf(o.items));
     if (o.outfitId) kept++;

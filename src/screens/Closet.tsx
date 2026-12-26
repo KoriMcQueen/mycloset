@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Globe as GlobeIcon, LayoutGrid, Search, Settings2, SlidersHorizontal, WashingMachine, X } from 'lucide-react';
+import { Globe as GlobeIcon, LayoutGrid, Search, Settings2, SlidersHorizontal, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import { create } from 'zustand';
@@ -38,7 +38,7 @@ export function Closet({ visible }: { visible: boolean }) {
   const shown = useMemo(() => filterItems(items, f, searchText), [items, f]);
   const rail = useMemo(() => colorRail(items), [items]);
   const used = CATEGORIES.filter((c) => items.some((i) => i.category === c));
-  const active = f.seasons.length + f.styles.length + f.brands.length + (f.status ? 1 : 0);
+  const active = f.seasons.length + f.styles.length + f.brands.length;
   const saveOrder = async (ids: string[]) => {
     // Only the visible tiles trade places, so a filtered closet keeps the rest in order.
     const before = shown.map((i) => ({ key: i.id, changes: { sortOrder: i.sortOrder } }));
@@ -167,8 +167,7 @@ function Tile({ item, moveKey, lifted, onPointerDown, onOpen, ref }: {
       <button type="button" onClick={(e) => onOpen(e.currentTarget.querySelector('img'))} className="tile block w-full text-start [contain-intrinsic-size:auto_280px] [content-visibility:auto]">
         <span data-tile={item.id} onPointerDown={onPointerDown} onPointerDownCapture={followLight} onPointerMove={followLight}
           className={`spotlight relative block aspect-[4/5] rounded bg-tile p-4 shadow-[0_1px_2px_rgb(22_24_29/0.08)] ${lifted ? 'opacity-30' : ''}`}>
-          <Photo id={item.thumbId} alt="" className={`block size-full ${item.manualLaundry ? 'opacity-40' : ''}`} />
-          {item.manualLaundry && <WashingMachine aria-label={t('laundry')} size={20} className="absolute end-3 top-3 text-on-tile" />}
+          <Photo id={item.thumbId} alt="" className="block size-full" />
         </span>
         <span className="mt-2 block truncate px-2 font-semibold leading-tight">{item.brand ?? itemTitle(item)}</span>
         <span className="block truncate px-2 text-sm text-muted">{item.brand ? itemTitle(item) : item.colors[0] && term(item.colors[0].name)}</span>
@@ -201,9 +200,6 @@ function FilterSheet({ items, count, onClose }: { items: ClothingItem[]; count: 
     <Sheet title={t('filters')} onClose={onClose}
       footer={<div className="flex gap-3"><Button kind="quiet" onClick={() => set({ ...NO_FILTERS, query: f.query })}>{t('clear')}</Button><Button className="flex-1" onClick={onClose}>{t('show', { n: count })}</Button></div>}>
       <div className="space-y-6 pt-3">
-        <ChipGroup label={t('status')}>
-          {(['available', 'laundry'] as const).map((s) => <Chip key={s} on={f.status === s} onClick={() => set({ status: f.status === s ? undefined : s })}>{t(s)}</Chip>)}
-        </ChipGroup>
         <ChipGroup label={t('season')}>{SEASONS.map((s) => <Chip key={s} on={f.seasons.includes(s)} onClick={() => set({ seasons: toggle(f.seasons, s) })}>{term(s)}</Chip>)}</ChipGroup>
         <ChipGroup label={t('style')}>{STYLES.map((s) => <Chip key={s} on={f.styles.includes(s)} onClick={() => set({ styles: toggle(f.styles, s) })}>{term(s)}</Chip>)}</ChipGroup>
         {brands.length > 0 && <ChipGroup label={t('brand')}>{brands.map((b) => <Chip key={b} on={f.brands.includes(b)} onClick={() => set({ brands: toggle(f.brands, b) })}>{b}</Chip>)}</ChipGroup>}

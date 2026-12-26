@@ -1,14 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Check, Palette, ShoppingBag, Star, Trash2, WashingMachine } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { Palette, ShoppingBag, Star, Trash2 } from 'lucide-react';
 import { useLayoutEffect, useRef } from 'react';
 import { db, deleteItem, purgeDeleted, restoreItem, today, UNDO_TIME, updateItem } from '../db';
-import { itemTitle, showDate, t, term, useLang } from '../i18n';
+import { itemTitle, t, term, useLang } from '../i18n';
 import { retryItem, useOriginal } from '../lib/upload';
 import { go, goBack } from '../nav';
 import { WornIn } from './Outfits';
 import { COLORS, CURRENCIES, SEASONS, STYLES, type ClothingItem, type ColorName, type Currency } from '../types';
-import { arriveAt, leaveFrom, SPRING } from '../ui/motion';
+import { arriveAt, leaveFrom } from '../ui/motion';
 import { BrandInput, CategoryChips, TextInput, TypeSelect } from '../ui/ItemFields';
 import { Button, Chip, ChipGroup, Field, IconButton, PageHeader, Photo, toast, toggle } from '../ui/parts';
 
@@ -64,21 +63,6 @@ export function Item({ id }: { id: string }) {
 
       <div className="space-y-7 px-5 pt-6">
         {!item.draft && item.ownership === 'wishlist' && <Button onClick={() => { save({ ownership: 'owned' }); toast(t('moved_closet'), () => save({ ownership: 'wishlist' })); }}><ShoppingBag size={20} />{t('bought_it')}</Button>}
-        {!item.draft && item.ownership === 'owned' && (
-          <div className="flex items-center gap-4">
-            <Button kind={item.manualLaundry ? 'main' : 'quiet'} onClick={() => save(item.manualLaundry ? { manualLaundry: false, lastWashedOn: today() } : { manualLaundry: true })}>
-              <span className="relative size-5">
-                <AnimatePresence initial={false}>
-                  <motion.span key={String(item.manualLaundry)} className="absolute inset-0" initial={{ scale: 0, rotate: -90, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} exit={{ scale: 0, rotate: 90, opacity: 0 }} transition={SPRING}>
-                    {item.manualLaundry ? <Check size={20} /> : <WashingMachine size={20} />}
-                  </motion.span>
-                </AnimatePresence>
-              </span>
-              {t(item.manualLaundry ? 'washed' : 'to_laundry')}
-            </Button>
-            {item.lastWashedOn && <p className="text-sm text-muted">{t('last_washed', { d: showDate(new Date(`${item.lastWashedOn}T00:00`)) })}</p>}
-          </div>
-        )}
         <CategoryChips item={item} />
         {item.category && <Field label={t('type')}><TypeSelect item={{ ...item, draft: undefined }} /></Field>}
         <Field label={t('brand')}><BrandInput item={item} /></Field>

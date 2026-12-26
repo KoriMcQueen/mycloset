@@ -44,7 +44,7 @@ export const newItem = (over: Partial<ClothingItem> = {}): ClothingItem => {
   return {
     id: uid(), createdAt: now, updatedAt: now, ownership: 'owned', processing: 'done',
     colors: [], seasons: [], styles: [], warmth: 3, waterproof: false, currency: 'ILS',
-    sortOrder: -now, manualLaundry: false, tagSource: 'manual', ...over,
+    sortOrder: -now, tagSource: 'manual', ...over,
   };
 };
 

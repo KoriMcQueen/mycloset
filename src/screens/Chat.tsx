@@ -68,7 +68,7 @@ export function Chat() {
     say({ mine: false, text: [note, ideas.length ? describe(next) : t('no_match_wish')].filter(Boolean).join(' '), ideas, wornOn });
   };
   const askAi = async (said: string, key: string) => {
-    const ready = closet.items.filter((i) => !i.manualLaundry);
+    const ready = closet.items;
     const number = new Map(ready.map((i, n) => [i.id, n + 1]));
     const turns: Turn[] = [...messages, { mine: true, text: said, ideas: undefined }].slice(-12).map((m) => ({
       role: m.mine ? 'user' as const : 'assistant' as const,

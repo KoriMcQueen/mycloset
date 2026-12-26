@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, useScroll, useTransform } from 'motion/react';
 import { Check, CloudRain, MapPin, MessageCircle, Shuffle, Sun, ThumbsDown } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { t, useLang, vibeName } from '../i18n';
 import { keyOf, propose, type Idea } from '../lib/stylist';
 import { vibeOf } from '../lib/vibe';
@@ -12,7 +12,9 @@ import { Button, IconButton } from './parts';
 import { PlaceSheet, reasonText, refuseIdea, useCloset, useSettings, useToday, useWeather, wearIdea } from './stylist';
 import { BigWord } from './Title';
 
-/** The top of the closet: three ideas for today, one at a time, in front of the day's name. */
+const COUNT = 12;
+
+/** The top of the closet: ideas for today, one at a time, in front of the day's name. */
 export function DayLook({ visible }: { visible: boolean }) {
   const lang = useLang();
   const closet = useCloset();
@@ -22,13 +24,14 @@ export function DayLook({ visible }: { visible: boolean }) {
   const { on: figure } = useFigureMode();
   const [at, setAt] = useState(0);
   const [more, setMore] = useState(false);
+  const swiped = useRef(false);
   const [asking, setAsking] = useState(false);
   const { scrollY } = useScroll();
   const drift = useTransform(scrollY, [0, 500], [0, 90]);
   const today = days?.find((d) => d.date === now);
   // Waits for the weather, so the ideas do not change under the finger.
   const ready = !!closet && !!settings && days !== undefined;
-  const ideas = useMemo(() => (ready ? propose(closet, { day: today, today: now, seed: now }) : []), [ready, closet, today, now]);
+  const ideas = useMemo(() => (ready ? propose(closet, { day: today, today: now, seed: now, count: COUNT }) : []), [ready, closet, today, now]);
   if (!closet || !settings) return null;
 
   const log = closet.logs.filter((l) => l.wornOn === now).at(-1);
@@ -38,6 +41,7 @@ export function DayLook({ visible }: { visible: boolean }) {
   const idea = showWorn ? worn : ideas[at % Math.max(1, ideas.length)];
   if (ready && !idea) return null;
   const layout = idea?.outfitId ? closet.outfits.find((o) => o.id === idea.outfitId)?.layout : undefined;
+  const show = (n: number) => { setMore(true); setAt((n + ideas.length) % ideas.length); };
   const word = new Date(`${now}T12:00`).toLocaleDateString(lang === 'he' ? 'he-IL' : 'en-GB', { weekday: 'long' });
   return (
     <section aria-label={t('day_look')} className="relative overflow-hidden bg-tile text-on-tile">
@@ -45,7 +49,15 @@ export function DayLook({ visible }: { visible: boolean }) {
       <div className={`relative h-[44dvh] max-h-110 ${figure ? 'mt-[max(44px,calc(env(safe-area-inset-top)+24px))]' : 'mt-[calc(max(20px,env(safe-area-inset-top))+min(26vw,150px))]'}`}>
         <AnimatePresence mode="popLayout" initial={false}>
           {idea && (
-            <motion.div key={idea.key} className="absolute inset-0" initial={{ opacity: 0, x: lang === 'he' ? -50 : 50 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: lang === 'he' ? 50 : -50 }} transition={{ type: 'spring', stiffness: 300, damping: 32 }}>
+            <motion.div key={idea.key} className="absolute inset-0" initial={{ opacity: 0, x: lang === 'he' ? -50 : 50 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: lang === 'he' ? 50 : -50 }} transition={{ type: 'spring', stiffness: 300, damping: 32 }}
+              drag={!figure && ideas.length > 1 ? 'x' : false} dragDirectionLock dragSnapToOrigin dragConstraints={{ left: 0, right: 0 }} dragElastic={0.6}
+              onDragStart={() => { swiped.current = true; }}
+              onDragEnd={(_, info) => {
+                setTimeout(() => { swiped.current = false; }, 50);
+                if (Math.abs(info.offset.x) < 60 && Math.abs(info.velocity.x) < 400) return;
+                show(at + (info.offset.x < 0 ? 1 : -1) * (lang === 'he' ? -1 : 1));
+              }}
+              onClickCapture={(e) => { if (swiped.current) { e.preventDefault(); e.stopPropagation(); } }}>
               {figure ? visible && <Figure outfitId={idea.outfitId ?? `day-${at}`} items={idea.items} className="h-full" /> : <FlatLook items={idea.items} layout={layout} onOpen={(i) => go(`item-${i.id}`)} className="size-full px-3" />}
             </motion.div>
           )}
@@ -64,7 +76,7 @@ export function DayLook({ visible }: { visible: boolean }) {
           {!showWorn && ideas.length > 1 && (
             <div className="flex shrink-0 items-center gap-1.5 text-sm text-muted">
               <span dir="ltr" className="tabular-nums">{(at % ideas.length) + 1}/{ideas.length}</span>
-              <IconButton label={t('another')} onClick={() => setAt((at + 1) % ideas.length)} className="bg-ground text-ink"><Shuffle size={19} /></IconButton>
+              <IconButton label={t('another')} onClick={() => show(at + 1)} className="bg-ground text-ink"><Shuffle size={19} /></IconButton>
             </div>
           )}
         </div>
@@ -80,6 +92,22 @@ export function DayLook({ visible }: { visible: boolean }) {
           <button type="button" onClick={() => go('chat')} className="flex min-h-12 shrink-0 items-center gap-2 rounded-full bg-wine px-4 font-semibold text-on-wine"><MessageCircle size={19} />{t('stylist')}</button>
         </div>
       </div>
+      {ideas.length > 1 && (
+        <div className="relative pb-3 pt-2">
+          <h2 className="px-4 pb-2 text-sm font-semibold">{t('more_today')}</h2>
+          <div className="scroller scroll-px-3 gap-2 px-3">
+            {ideas.map((i, n) => {
+              const on = !showWorn && n === at % ideas.length;
+              return (
+                <button key={i.key} type="button" aria-pressed={on} onClick={() => { show(n); scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }} className="w-27 shrink-0 text-start">
+                  <FlatLook small items={i.items} layout={i.outfitId ? closet.outfits.find((o) => o.id === i.outfitId)?.layout : undefined} className={`aspect-[4/5] w-full rounded bg-card ${on ? 'outline-2 -outline-offset-2 outline-ink' : ''}`} />
+                  <span className="mt-1 block truncate text-sm">{vibeName(vibeOf(i.items))}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
       {asking && <PlaceSheet onClose={() => setAsking(false)} />}
     </section>
   );

@@ -60,12 +60,11 @@ test('shuffle keeps pinned pieces and never repeats one', () => {
   }
 });
 
-test('suggestions skip laundry, the wrong season and known outfits', () => {
+test('suggestions skip the wrong season and known outfits', () => {
   const summer = make('top', 'tshirt', '#fff000', { seasons: ['summer'] });
-  const dirty = make('top', 'shirt', '#ffffff', { manualLaundry: true });
   const good = make('top', 'knit', '#dddddd', { seasons: ['winter'] });
   const bottom = make('bottom', 'jeans');
-  const looks = suggestLooks([summer, dirty, good, bottom], { season: 'winter' });
+  const looks = suggestLooks([summer, good, bottom], { season: 'winter' });
   expect(looks.map((l) => l.map((i) => i.id))).toEqual([[good.id, bottom.id]]);
   expect(suggestLooks([good, bottom], { season: 'winter', known: [[bottom.id, good.id]] })).toEqual([]);
   expect(suggestLooks([good], { season: 'winter' })).toEqual([]);

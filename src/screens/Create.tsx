@@ -46,12 +46,12 @@ interface Row { key: string; category: Category; chosen?: string; pinned?: boole
 /** One row per category. Swipe to change a piece, pin the ones to keep, and shuffle the rest. */
 function Rows({ items }: { items: ClothingItem[] }) {
   const [rows, setRows] = useState<Row[]>(() => (['outerwear', 'top', 'bottom', 'shoes'] as const).filter((c) => items.some((i) => i.category === c)).map((category) => ({ key: uid(), category })));
-  const [which, setWhich] = useState<'ready' | 'owned' | 'all'>('owned');
+  const [which, setWhich] = useState<'owned' | 'all'>('owned');
   const [season, setSeason] = useState<Season | ''>('');
   const [adding, setAdding] = useState(false);
   const [saving, setSaving] = useState(false);
   const [spins, setSpins] = useState(0);
-  const listOf = (c: Category) => items.filter((i) => i.category === c && (which === 'all' || i.ownership === 'owned') && (which !== 'ready' || !i.manualLaundry) && (!season || !i.seasons.length || i.seasons.includes(season)));
+  const listOf = (c: Category) => items.filter((i) => i.category === c && (which === 'all' || i.ownership === 'owned') && (!season || !i.seasons.length || i.seasons.includes(season)));
   const lists = rows.map((r) => listOf(r.category));
   const chosen = rows.map((r, n) => lists[n].find((i) => i.id === r.chosen) ?? lists[n][0]);
   const change = (key: string, patch: Partial<Row>) => setRows((list) => list.map((r) => (r.key === key ? { ...r, ...patch } : r)));
@@ -68,8 +68,8 @@ function Rows({ items }: { items: ClothingItem[] }) {
         <button type="button" aria-label={t('shuffle')} onClick={shuffle} className="grid size-12 shrink-0 place-items-center rounded-full bg-wine text-on-wine">
           <motion.span animate={{ rotate: spins * 180 }} transition={SPRING}><Shuffle size={22} /></motion.span>
         </button>
-        <select aria-label={t('status')} value={which} onChange={(e) => setWhich(e.target.value as typeof which)} className="field min-w-0 flex-1">
-          <option value="owned">{t('all_clothes')}</option><option value="ready">{t('available')}</option><option value="all">{t('with_wishlist')}</option>
+        <select aria-label={t('closet')} value={which} onChange={(e) => setWhich(e.target.value as typeof which)} className="field min-w-0 flex-1">
+          <option value="owned">{t('all_clothes')}</option><option value="all">{t('with_wishlist')}</option>
         </select>
         <select aria-label={t('season')} value={season} onChange={(e) => setSeason(e.target.value as Season | '')} className="field min-w-0 flex-1">
           <option value="">{t('any_season')}</option>{SEASONS.map((s) => <option key={s} value={s}>{term(s)}</option>)}
