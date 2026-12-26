@@ -200,6 +200,8 @@ export async function prepareImport(read: Read): Promise<PendingImport> {
       const list = fresh.filter((i) => chosen.has(i.id));
       // Items added before the figure existed pick up their fitting hints.
       for (const i of items) if (i.fit && known.has(i.id)) await db.items.where('id').equals(i.id).and((old) => !old.fit).modify({ fit: i.fit });
+      // Outfits and days first: they are small, and show as soon as their clothes arrive.
+      for (const [t, [, table]] of tables.entries()) await (table as { bulkPut(r: unknown[]): Promise<unknown> }).bulkPut(rows[t]);
       let failed = 0;
       for (const [n, item] of list.entries()) {
         try {
@@ -211,7 +213,6 @@ export async function prepareImport(read: Read): Promise<PendingImport> {
         }
         onProgress((n + 1) / list.length);
       }
-      for (const [t, [, table]] of tables.entries()) await (table as { bulkPut(r: unknown[]): Promise<unknown> }).bulkPut(rows[t]);
       void processQueue();
       return failed;
     },

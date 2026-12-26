@@ -142,6 +142,8 @@ export interface Settings {
   /** Show outfits on the 3D figure. Otherwise the pieces lie side by side. */
   figure?: boolean;
   lastBackupAt?: number;
+  /** The preview's sample closet has fully arrived. */
+  demoReady?: boolean;
   /** Where to read the weather. */
   place?: Place;
   /** The person's own Claude API key. Never part of a backup. */

@@ -1,7 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { motion, MotionConfig, useAnimationControls } from 'motion/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useRegisterSW } from 'virtual:pwa-register/react';
 import { db, DEFAULT_SETTINGS } from './db';
 import { setLang, t, useLang } from './i18n';
 import { TABS, useRoute, type Route, type Tab } from './nav';
@@ -17,6 +16,7 @@ import { Options } from './screens/Options';
 import { useFigureMode } from './ui/LookMode';
 import { NavBar } from './ui/NavBar';
 import { Title } from './ui/Title';
+import { useUpdate } from './ui/useUpdate';
 import { AddMenu } from './ui/AddMenu';
 import { hasSpot, SPRING } from './ui/motion';
 import { ImportSheet } from './ui/Import';
@@ -34,7 +34,7 @@ export function App() {
   const route = useRoute();
   const settings = useLiveQuery(async () => (await db.settings.get('app')) ?? DEFAULT_SETTINGS);
   const { lang, theme = 'studio' } = settings ?? {};
-  const { needRefresh: [updateReady], updateServiceWorker } = useRegisterSW();
+  const { ready: updateReady, update } = useUpdate(TABS.some((name) => name === route.page) || route.page === 'options');
   const place = 'id' in route ? `${route.page}-${route.id}` : route.page;
   const installing = mustInstallFirst && !browsing;
   // The install page follows the phone's language, before any setting exists.
@@ -103,7 +103,7 @@ export function App() {
       <Toast />
       {updateReady && (
         <div className="fixed inset-x-4 top-[max(12px,env(safe-area-inset-top))] z-40 mx-auto flex max-w-md items-center justify-between rounded bg-ink py-1 ps-4 text-on-ink shadow-lg">
-          {t('update_ready')}<button type="button" className="min-h-11 px-4 font-semibold underline underline-offset-4" onClick={() => void updateServiceWorker(true)}>{t('update')}</button>
+          {t('update_ready')}<button type="button" className="min-h-11 px-4 font-semibold underline underline-offset-4" onClick={update}>{t('update')}</button>
         </div>
       )}
     </MotionConfig>

@@ -2,9 +2,9 @@ import { ArrowLeft, ArrowRight, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { create } from 'zustand';
-import { db, UNDO_TIME, unpackImage } from '../db';
+import { UNDO_TIME } from '../db';
 import { t, useLang } from '../i18n';
-import { enter, leave } from '../lib/photos';
+import { enter, leave, refused } from '../lib/photos';
 import { goBack } from '../nav';
 import { SPRING } from './motion';
 
@@ -18,7 +18,8 @@ const useImage = (id: string | undefined) => {
     if (url) setShown({ id, url }); else void wait.then((u) => { if (!gone) setShown({ id, url: u }); });
     return () => { gone = true; leave(id); };
   }, [id]);
-  return shown?.id === id ? shown?.url : undefined;
+  const retry = () => { if (id) void refused(id).then((url) => { if (url) setShown({ id, url }); }).catch(console.warn); };
+  return [shown?.id === id ? shown?.url : undefined, retry] as const;
 };
 
 /** True while the element is near the screen. */
@@ -26,25 +27,18 @@ export function useNear(ref: React.RefObject<Element | null>, on: boolean) {
   const [near, setNear] = useState(false);
   useEffect(() => {
     if (!on) return;
-    const watch = new IntersectionObserver((list) => setNear(list[list.length - 1].isIntersecting), { rootMargin: '700px 300px' });
+    // Shown anyway if the browser never says where it is.
+    const late = setTimeout(() => setNear(true), 1500);
+    const watch = new IntersectionObserver((list) => { clearTimeout(late); setNear(list[list.length - 1].isIntersecting); }, { rootMargin: '700px 300px' });
     watch.observe(ref.current!);
-    return () => watch.disconnect();
+    return () => { clearTimeout(late); watch.disconnect(); };
   }, [ref, on]);
   return near;
 }
 
 export function Photo({ id, alt, className = '', onReady }: { id?: string; alt: string; className?: string; onReady?: (img: HTMLImageElement) => void }) {
-  const url = useImage(id);
-  const [inline, setInline] = useState<{ id: string; url: string }>();
-  // Some embedded browsers refuse object URLs; the same picture as a data URL still shows.
-  const retry = async () => {
-    const row = id && inline?.id !== id ? await db.images.get(id) : undefined;
-    if (!row) return;
-    const reader = new FileReader();
-    reader.onload = () => setInline({ id: row.id, url: reader.result as string });
-    reader.readAsDataURL(unpackImage(row));
-  };
-  return url ? <img src={inline?.id === id ? inline?.url : url} onLoad={(e) => onReady?.(e.currentTarget)} onError={() => void retry()} alt={alt} decoding="async" className={`object-contain ${className}`} draggable={false} /> : <span className={className} />;
+  const [url, retry] = useImage(id);
+  return url ? <img src={url} onLoad={(e) => onReady?.(e.currentTarget)} onError={retry} alt={alt} decoding="async" className={`object-contain ${className}`} draggable={false} /> : <span className={className} />;
 }
 
 export function Button({ kind = 'main', className = '', ...props }: React.ComponentProps<'button'> & { kind?: 'main' | 'quiet' | 'danger' }) {

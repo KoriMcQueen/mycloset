@@ -11,6 +11,8 @@ import { SPRING } from '../ui/motion';
 import { PlaceSheet } from '../ui/stylist';
 import { Button, Chip, PageHeader, toast } from '../ui/parts';
 
+declare const __BUILD__: string;
+
 export function Options() {
   useLang();
   const settings = useLiveQuery(() => db.settings.get('app')) ?? DEFAULT_SETTINGS;
@@ -102,6 +104,7 @@ export function Options() {
       </Block>
       {space && <Block title={t('storage')}><p>{t('used', { n: space.mb })}</p><p className="text-muted">{t(space.safe ? 'protected' : 'not_protected')}</p></Block>}
       <p className="px-5 pt-8 text-sm text-muted">{t('credits')}</p>
+      <p className="px-5 pt-2 text-sm text-muted">{t('version', { d: new Date(__BUILD__).toLocaleString(settings.lang === 'he' ? 'he-IL' : 'en-GB', { dateStyle: 'short', timeStyle: 'short' }) })}</p>
       {placing && <PlaceSheet onClose={() => setPlacing(false)} />}
     </main>
   );

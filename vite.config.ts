@@ -16,6 +16,7 @@ export default defineConfig(({ mode }) => ({
   resolve: {
     alias: [{ find: /^onnxruntime-web(\/webgpu)?$/, replacement: 'onnxruntime-web/wasm' }],
   },
+  define: { __BUILD__: JSON.stringify(new Date().toISOString()) },
   build: { outDir: mode === 'demo' ? 'dist-demo' : 'dist', target: 'es2022' },
   worker: { format: 'es', plugins: () => [dropBundledWasm()] },
   plugins: [
