@@ -78,8 +78,8 @@ function Rows({ items }: { items: ClothingItem[] }) {
       <AnimatePresence initial={false}>
         {rows.map((r, n) => (
           <motion.section key={r.key} aria-label={term(r.category)} exit={{ height: 0, opacity: 0 }} transition={SPRING} className="relative overflow-hidden border-b border-line">
-            <Carousel items={lists[n]} value={chosen[n]?.id} onChange={(id) => change(r.key, { chosen: id })} label={term(r.category)} />
-            <IconButton label={t('pin')} aria-pressed={!!r.pinned} onClick={() => change(r.key, { pinned: !r.pinned, chosen: chosen[n]?.id })} className={`absolute! left-1/2 top-1 ms-0 translate-x-14 ${r.pinned ? 'bg-ink text-on-ink' : ''}`}><Pin size={19} className={r.pinned ? 'fill-current' : ''} /></IconButton>
+            <Carousel locked={!!r.pinned} items={lists[n]} value={chosen[n]?.id} onChange={(id) => change(r.key, { chosen: id })} label={term(r.category)} />
+            <IconButton label={t('pin')} aria-pressed={!!r.pinned} onClick={() => change(r.key, { pinned: !r.pinned, chosen: chosen[n]?.id })} className={`absolute! left-1/2 top-1 ms-0 translate-x-14 ${r.pinned ? '' : 'text-muted'}`}><Pin size={21} className={`transition-[rotate,fill] duration-200 ${r.pinned ? 'fill-current' : 'rotate-30 fill-transparent'}`} /></IconButton>
             <IconButton label={t('remove_row', { x: term(r.category) })} onClick={() => setRows(rows.filter((x) => x.key !== r.key))} className="absolute! end-2 top-1"><X size={19} /></IconButton>
           </motion.section>
         ))}
@@ -105,7 +105,7 @@ function Rows({ items }: { items: ClothingItem[] }) {
 }
 
 /** Snaps to one piece at a time, with its neighbours smaller beside it. */
-function Carousel({ items, value, onChange, label }: { items: ClothingItem[]; value?: string; onChange: (id: string) => void; label: string }) {
+function Carousel({ items, value, onChange, label, locked }: { items: ClothingItem[]; value?: string; /** Pinned: it stays on this piece until released. */ locked: boolean; onChange: (id: string) => void; label: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const seen = useRef(value);
   const quiet = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -122,8 +122,20 @@ function Carousel({ items, value, onChange, label }: { items: ClothingItem[]; va
     show(value, matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
+  // Pinning in the middle of a swipe settles on the chosen piece.
+  useEffect(() => {
+    if (!locked) return;
+    clearTimeout(quiet.current);
+    seen.current = value;
+    // Once more when any leftover momentum is gone.
+    show(value, 'instant');
+    const timer = setTimeout(() => show(value, 'instant'), 120);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [locked, value]);
   const scrolled = () => {
     clearTimeout(quiet.current);
+    if (locked) return;
     quiet.current = setTimeout(() => {
       const tiles = [...(ref.current?.querySelectorAll<HTMLElement>('[data-id]') ?? [])];
       if (!tiles.length) return;
@@ -134,10 +146,10 @@ function Carousel({ items, value, onChange, label }: { items: ClothingItem[]; va
   useEffect(() => () => clearTimeout(quiet.current), []);
   if (!items.length) return <p className="grid h-40 place-items-center text-muted">{t('nothing_here')}</p>;
   return (
-    <div ref={ref} onScroll={scrolled} role="listbox" aria-label={label} className="scroller h-[max(136px,19dvh)] snap-x snap-mandatory items-center px-[32%]">
+    <div ref={ref} onScroll={scrolled} role="listbox" aria-label={label} aria-disabled={locked} className={`scroller h-[max(136px,19dvh)] snap-x snap-mandatory items-center px-[32%] ${locked ? 'touch-pan-y overflow-x-hidden!' : ''}`}>
       {items.map((i) => (
-        <button key={i.id} type="button" data-id={i.id} role="option" aria-selected={i.id === value} aria-label={labelOf(i)} onClick={() => show(i.id, 'smooth')} className="h-full w-[36vw] max-w-52 shrink-0 snap-center">
-          <span className={`block size-full py-3 transition-transform duration-300 ${i.id === value ? '' : 'scale-55 opacity-70'}`}><LazyPhoto id={i.thumbId} /></span>
+        <button key={i.id} type="button" data-id={i.id} role="option" aria-selected={i.id === value} aria-label={labelOf(i)} disabled={locked && i.id !== value} onClick={() => { if (!locked) show(i.id, 'smooth'); }} className="h-full w-[36vw] max-w-52 shrink-0 snap-center">
+          <span className={`block size-full py-3 transition-[scale,opacity] duration-300 ${i.id === value ? '' : `scale-55 ${locked ? 'opacity-15' : 'opacity-70'}`}`}><LazyPhoto id={i.thumbId} /></span>
         </button>
       ))}
     </div>
