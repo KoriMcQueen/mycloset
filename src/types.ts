@@ -135,6 +135,8 @@ export interface Trip extends Base {
 export const THEMES = ['studio', 'mint', 'bordeaux', 'olive', 'leather'] as const;
 export type Theme = (typeof THEMES)[number];
 
+export interface Place { name: string; lat: number; lon: number }
+
 export interface Settings {
   id: 'app';
   lang: 'en' | 'he';
@@ -143,4 +145,10 @@ export interface Settings {
   /** Show outfits on the 3D figure. Otherwise the pieces lie side by side. */
   figure?: boolean;
   lastBackupAt?: number;
+  /** Where to read the weather. */
+  place?: Place;
+  /** The person's own Claude API key. Never part of a backup. */
+  aiKey?: string;
+  /** Looks turned down, newest last. */
+  nos?: string[][];
 }

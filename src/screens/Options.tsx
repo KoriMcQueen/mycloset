@@ -8,11 +8,13 @@ import { CURRENCIES, THEMES } from '../types';
 import { readImportFile } from '../ui/Import';
 import { isDemo } from '../ui/env';
 import { SPRING } from '../ui/motion';
+import { PlaceSheet } from '../ui/stylist';
 import { Button, Chip, PageHeader, toast } from '../ui/parts';
 
 export function Options() {
   useLang();
   const settings = useLiveQuery(() => db.settings.get('app')) ?? DEFAULT_SETTINGS;
+  const [placing, setPlacing] = useState(false);
   const [ratio, setRatio] = useState<number>();
   const [file, setFile] = useState<File>();
   const [space, setSpace] = useState<{ mb: number; safe: boolean }>();
@@ -50,7 +52,6 @@ export function Options() {
   return (
     <main className="mx-auto max-w-xl pb-32">
       <PageHeader title={t('settings')} />
-      
       <Block title={t('language')}>
         <div className="flex gap-2">
           <Chip on={settings.lang === 'en'} lang="en" onClick={() => void saveSettings({ lang: 'en' })}>English</Chip>
@@ -75,6 +76,13 @@ export function Options() {
         </div>
       </Block>
       <Block title={t('currency')}><div className="flex gap-2">{CURRENCIES.map((c) => <Chip key={c} on={settings.currency === c} onClick={() => void saveSettings({ currency: c })}>{c}</Chip>)}</div></Block>
+      <Block title={t('weather')}>
+        <div className="flex items-center justify-between gap-3">
+          <p>{settings.place?.name ?? t('weather_add')}</p>
+          <Button kind="quiet" onClick={() => setPlacing(true)}>{t(settings.place ? 'change' : 'add')}</Button>
+        </div>
+      </Block>
+      <Block title={t('ai')}><SmartChat on={!!settings.aiKey} /></Block>
       <Block title={t('backup')}>
         <p className="mb-1 text-muted">{isDemo ? t('demo_backup') : t('backup_body')}</p>
         {!isDemo && (
@@ -94,7 +102,35 @@ export function Options() {
       </Block>
       {space && <Block title={t('storage')}><p>{t('used', { n: space.mb })}</p><p className="text-muted">{t(space.safe ? 'protected' : 'not_protected')}</p></Block>}
       <p className="px-5 pt-8 text-sm text-muted">{t('credits')}</p>
+      {placing && <PlaceSheet onClose={() => setPlacing(false)} />}
     </main>
+  );
+}
+
+/** Takes the key once and never shows it again. */
+function SmartChat({ on }: { on: boolean }) {
+  const [key, setKey] = useState('');
+  const [wrong, setWrong] = useState(false);
+  const save = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!/^sk-ant-[\w-]{20,}$/.test(key.trim())) return setWrong(true);
+    void saveSettings({ aiKey: key.trim() });
+    setKey('');
+  };
+  return (
+    <>
+      <p className="mb-3 text-muted">{t('ai_body')}</p>
+      {on ? <div className="flex items-center justify-between gap-3"><p>{t('ai_on')}</p><Button kind="quiet" onClick={() => void saveSettings({ aiKey: undefined })}>{t('ai_remove')}</Button></div> : (
+        <form onSubmit={save}>
+          <div className="flex gap-2">
+            <input id="ai-key" type="password" dir="ltr" autoComplete="off" aria-label={t('ai_key')} placeholder="sk-ant-…" className="field min-w-0 flex-1" value={key} onChange={(e) => { setKey(e.target.value); setWrong(false); }} />
+            <Button type="submit" disabled={!key.trim()}>{t('save')}</Button>
+          </div>
+          {wrong && <p role="alert" className="pt-2 text-alert">{t('ai_wrong')}</p>}
+          <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center underline underline-offset-4">{t('ai_get')}</a>
+        </form>
+      )}
+    </>
   );
 }
 

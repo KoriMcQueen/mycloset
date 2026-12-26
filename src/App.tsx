@@ -6,6 +6,7 @@ import { db, DEFAULT_SETTINGS } from './db';
 import { setLang, t, useLang } from './i18n';
 import { TABS, useRoute, type Route, type Tab } from './nav';
 import { Calendar } from './screens/Calendar';
+import { Chat } from './screens/Chat';
 import { ColorEditor } from './screens/ColorEditor';
 import { Create, EditOutfit } from './screens/Create';
 import { Closet } from './screens/Closet';
@@ -81,6 +82,7 @@ export function App() {
       {!onCloset && (
         <motion.div key={place} initial={route.page === 'item' && hasSpot(route.id) ? false : { x: from, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={SPRING}>
       {route.page === 'calendar' && <Calendar />}
+      {route.page === 'chat' && <Chat />}
       {route.page === 'create' && <Create key={route.id} way={route.id} />}
       {route.page === 'edit' && <EditOutfit key={route.id} id={route.id} />}
       {route.page === 'color' && <ColorEditor key={route.id} id={route.id} />}

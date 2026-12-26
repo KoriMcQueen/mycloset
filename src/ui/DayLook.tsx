@@ -1,49 +1,86 @@
-import { motion, useScroll, useTransform } from 'motion/react';
-import { Shuffle } from 'lucide-react';
-import { useState } from 'react';
-import { today } from '../db';
-import { t, useLang } from '../i18n';
+import { AnimatePresence, motion, useScroll, useTransform } from 'motion/react';
+import { Check, CloudRain, MapPin, MessageCircle, Shuffle, Sun, ThumbsDown } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { t, useLang, vibeName } from '../i18n';
+import { keyOf, propose, type Idea } from '../lib/stylist';
+import { vibeOf } from '../lib/vibe';
 import { go } from '../nav';
-import { seasonNow } from '../lib/suggest';
-import { useLooks } from '../screens/Outfits';
 import { Figure } from './Figure';
 import { FlatLook } from './FlatLook';
 import { useFigureMode } from './LookMode';
-import { IconButton } from './parts';
+import { Button, IconButton } from './parts';
+import { PlaceSheet, reasonText, refuseIdea, useCloset, useSettings, useToday, useWeather, wearIdea } from './stylist';
 import { BigWord } from './Title';
 
-/** The top of the closet: one look for today, standing in front of the day's name. */
+/** The top of the closet: three ideas for today, one at a time, in front of the day's name. */
 export function DayLook({ visible }: { visible: boolean }) {
   const lang = useLang();
-  const looks = useLooks();
+  const closet = useCloset();
+  const settings = useSettings();
+  const now = useToday();
+  const days = useWeather(settings?.place);
   const { on: figure } = useFigureMode();
-  const [skip, setSkip] = useState(0);
+  const [at, setAt] = useState(0);
+  const [more, setMore] = useState(false);
+  const [asking, setAsking] = useState(false);
   const { scrollY } = useScroll();
-  const drift = useTransform(scrollY, [0, 500], [0, 130]);
-  if (!looks?.length) return null;
-  const now = new Date();
-  // Clothes only: a watch is for every season and says nothing about the weather.
-  const wearable = looks.filter((l) => l.items.every((i) => i.ownership === 'owned' && !i.manualLaundry && (i.category === 'accessory' || i.category === 'shoes' || i.category === 'bag' || !i.seasons.length || i.seasons.includes(seasonNow(now)))));
-  const pool = wearable.length ? wearable : looks;
-  const seed = [...today(now)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
-  const look = pool[(seed + skip * 7) % pool.length];
-  const day = now.toLocaleDateString(lang === 'he' ? 'he-IL' : 'en-GB', { weekday: 'long' });
+  const drift = useTransform(scrollY, [0, 500], [0, 90]);
+  const today = days?.find((d) => d.date === now);
+  // Waits for the weather, so the ideas do not change under the finger.
+  const ready = !!closet && !!settings && days !== undefined;
+  const ideas = useMemo(() => (ready ? propose(closet, { day: today, today: now, seed: now }) : []), [ready, closet, today, now]);
+  if (!closet || !settings) return null;
+
+  const log = closet.logs.filter((l) => l.wornOn === now).at(-1);
+  const wornItems = log?.itemIds.flatMap((id) => closet.items.find((i) => i.id === id) ?? []) ?? [];
+  const worn: Idea | undefined = log && wornItems.length ? { key: keyOf(wornItems), items: wornItems, outfitId: log.outfitId, score: 0, reasons: [] } : undefined;
+  const showWorn = worn && !more;
+  const idea = showWorn ? worn : ideas[at % Math.max(1, ideas.length)];
+  if (ready && !idea) return null;
+  const layout = idea?.outfitId ? closet.outfits.find((o) => o.id === idea.outfitId)?.layout : undefined;
+  const word = new Date(`${now}T12:00`).toLocaleDateString(lang === 'he' ? 'he-IL' : 'en-GB', { weekday: 'long' });
   return (
-    <section aria-label={t('day_look')} className="relative h-[min(66dvh,600px)] overflow-hidden bg-tile text-on-tile">
-      <motion.div style={{ y: drift }} className="absolute inset-x-3 top-[max(20px,env(safe-area-inset-top))]"><BigWord text={day} /></motion.div>
-      {!figure && <FlatLook items={look.items} layout={look.outfit.layout} onOpen={(i) => go(`item-${i.id}`)} className="absolute inset-x-3 bottom-20 top-[calc(max(20px,env(safe-area-inset-top))+min(27vw,150px))]" />}
-      {figure && <div className="absolute inset-x-0 bottom-3 top-[max(44px,calc(env(safe-area-inset-top)+24px))]">
-        {visible && <Figure key={look.outfit.id} outfitId={look.outfit.id} items={look.items} className="h-full" />}
-      </div>}
-      <div className="absolute inset-x-0 bottom-0 flex items-end justify-between p-3 ps-5">
-        <button type="button" onClick={() => go(`outfit-${look.outfit.id}`)} className={`${figure ? 'max-w-[31%]' : 'max-w-[75%]'} pb-1.5 text-start`}>
-          <span className="block text-sm">{t('day_look')}</span>
-          <span className="block font-display text-xl leading-tight">{look.title}</span>
-        </button>
-        <IconButton label={t('another')} onClick={() => setSkip(skip + 1)} className="bg-card text-ink shadow-sm">
-          <motion.span animate={{ rotate: skip * 180 }} transition={{ type: 'spring', stiffness: 200, damping: 14 }}><Shuffle size={19} /></motion.span>
-        </IconButton>
+    <section aria-label={t('day_look')} className="relative overflow-hidden bg-tile text-on-tile">
+      <motion.div style={{ y: drift }} className="absolute inset-x-3 top-[max(20px,env(safe-area-inset-top))]"><BigWord text={word} /></motion.div>
+      <div className={`relative h-[44dvh] max-h-110 ${figure ? 'mt-[max(44px,calc(env(safe-area-inset-top)+24px))]' : 'mt-[calc(max(20px,env(safe-area-inset-top))+min(26vw,150px))]'}`}>
+        <AnimatePresence mode="popLayout" initial={false}>
+          {idea && (
+            <motion.div key={idea.key} className="absolute inset-0" initial={{ opacity: 0, x: lang === 'he' ? -50 : 50 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: lang === 'he' ? 50 : -50 }} transition={{ type: 'spring', stiffness: 300, damping: 32 }}>
+              {figure ? visible && <Figure outfitId={idea.outfitId ?? `day-${at}`} items={idea.items} className="h-full" /> : <FlatLook items={idea.items} layout={layout} onOpen={(i) => go(`item-${i.id}`)} className="size-full px-3" />}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
+      <div className="relative m-2 rounded-lg bg-card p-3 text-ink">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="flex items-center gap-1.5 text-sm text-muted">
+              {today && <>{today.rain ? <CloudRain size={16} /> : <Sun size={16} />}<bdi dir="ltr" className="tabular-nums">{today.min}–{today.max}°</bdi></>}
+              {!settings.place && <button type="button" onClick={() => setAsking(true)} className="-my-3 flex min-h-11 items-center gap-1 underline underline-offset-4"><MapPin size={16} />{t('weather_add')}</button>}
+              {settings.place && ready && !today && t('weather_none')}
+            </p>
+            <h2 className="font-display text-xl leading-tight">{showWorn ? t('wearing_today') : idea && vibeName(vibeOf(idea.items))}</h2>
+          </div>
+          {!showWorn && ideas.length > 1 && (
+            <div className="flex shrink-0 items-center gap-1.5 text-sm text-muted">
+              <span dir="ltr" className="tabular-nums">{(at % ideas.length) + 1}/{ideas.length}</span>
+              <IconButton label={t('another')} onClick={() => setAt((at + 1) % ideas.length)} className="bg-ground text-ink"><Shuffle size={19} /></IconButton>
+            </div>
+          )}
+        </div>
+        {/* Room for two lines, so the closet below does not jump between ideas. */}
+        <p className="mt-1 min-h-10 text-sm leading-5 text-muted">{showWorn ? t('wearing_hint') : idea?.reasons.map(reasonText).join(' ')}</p>
+        <div className="mt-2 flex items-center gap-2">
+          {showWorn ? <Button kind="quiet" className="flex-1" onClick={() => setMore(true)}>{t('see_ideas')}</Button> : (
+            <>
+              <Button className="flex-1 px-3!" disabled={!idea || idea.key === worn?.key} onClick={() => { if (idea) void wearIdea(idea, now).then(() => setMore(false)); }}><Check size={19} />{t('wear_this')}</Button>
+              <IconButton label={t('not_for_me')} disabled={!idea} onClick={() => idea && void refuseIdea(idea)} className="size-12! border border-line"><ThumbsDown size={19} /></IconButton>
+            </>
+          )}
+          <button type="button" onClick={() => go('chat')} className="flex min-h-12 shrink-0 items-center gap-2 rounded-full bg-wine px-4 font-semibold text-on-wine"><MessageCircle size={19} />{t('stylist')}</button>
+        </div>
+      </div>
+      {asking && <PlaceSheet onClose={() => setAsking(false)} />}
     </section>
   );
 }

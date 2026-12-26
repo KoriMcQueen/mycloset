@@ -2,8 +2,8 @@ import type { Category, ClothingItem, Season, Style, Subcategory } from '../type
 import { hexToLab } from './color';
 
 /** How dressed up each type is, 1 to 5. */
-const DRESS: Partial<Record<Subcategory, number>> = {
-  tank: 1, joggers: 1, shorts: 1.5, sweatshirt: 1.5, tshirt: 2, jeans: 2, sneakers: 2, jacket: 2.7, overshirt: 2.8, polo: 3, cardigan: 3, knit: 3.2,
+export const DRESS: Partial<Record<Subcategory, number>> = {
+  tank: 1, joggers: 1, jumpsuit: 2.2, onePiece: 3.2, shorts: 1.5, sweatshirt: 1.5, tshirt: 2, jeans: 2, sneakers: 2, jacket: 2.7, overshirt: 2.8, polo: 3, cardigan: 3, knit: 3.2,
   leather: 3, vest: 2.5, coat: 3.2, shirt: 3.8, trousers: 3.6, skirt: 3, boots: 3.2, loafers: 4.2, formalShoes: 5, blazer: 4.6, tie: 5, sandals: 1.5,
 };
 const HEAT: Record<Season, number> = { summer: 1.6, spring: 2.6, fall: 3.4, winter: 4.2 };
@@ -12,7 +12,7 @@ export const seasonNow = (d = new Date()): Season => (['winter', 'winter', 'spri
 /** For a style few clothes are tagged with, pieces of the right level of dress count too. */
 const LEVEL: Record<Style, [number, number]> = { evening: [3, 5], work: [2.8, 5], casual: [1, 3.8], sport: [1, 2] };
 /** These need something under them. */
-const needsBase = (i: ClothingItem) => i.subcategory === 'cardigan' || i.subcategory === 'vest' || i.fit?.sleeveless === true;
+export const needsBase = (i: ClothingItem) => i.subcategory === 'cardigan' || i.subcategory === 'vest' || i.fit?.sleeveless === true;
 
 const isCloth = (i: ClothingItem) => i.category !== 'accessory' && i.category !== 'bag';
 
@@ -46,7 +46,7 @@ export function scoreLook(items: ClothingItem[], season?: Season): number {
   return score;
 }
 
-const pick = <T,>(list: T[], random: () => number) => list[Math.floor(random() * list.length)];
+export const pick = <T,>(list: T[], random: () => number) => list[Math.floor(random() * list.length)];
 
 /** Fills open slots with pieces that go together. `slots` holds the choices for each place, `fixed` what is already decided. */
 export function shuffleSlots(slots: ClothingItem[][], fixed: (ClothingItem | undefined)[], season?: Season, random = Math.random): (ClothingItem | undefined)[] {
@@ -101,7 +101,7 @@ export function suggestLooks(items: ClothingItem[], { season, style, count = 6, 
 }
 
 /** A watch, and a belt close to the colour of the shoes when the trousers call for one. */
-function extras(look: ClothingItem[], ready: ClothingItem[], random: () => number) {
+export function extras(look: ClothingItem[], ready: ClothingItem[], random: () => number) {
   const of = (s: Subcategory) => ready.filter((i) => i.subcategory === s);
   const out: ClothingItem[] = [];
   const watches = of('watch');

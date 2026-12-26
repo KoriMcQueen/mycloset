@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 
 export const TABS = ['closet', 'studio', 'calendar', 'insights'] as const;
 export type Tab = (typeof TABS)[number];
-export type Route = { page: Tab | 'new' | 'options' } | { page: 'item' | 'outfit' | 'color' | 'create' | 'edit'; id: string };
+export type Route = { page: Tab | 'new' | 'options' | 'chat' } | { page: 'item' | 'outfit' | 'color' | 'create' | 'edit'; id: string };
 
 const parse = (hash: string): Route => {
   const name = hash.slice(1);
@@ -10,7 +10,7 @@ const parse = (hash: string): Route => {
   if (name.startsWith('outfit-')) return { page: 'outfit', id: name.slice(7) };
   const deep = /^(color|create|edit)-(.+)$/.exec(name);
   if (deep) return { page: deep[1] as 'color', id: deep[2] };
-  return { page: ([...TABS, 'new', 'options'] as const).find((p) => p === name) ?? 'closet' };
+  return { page: ([...TABS, 'new', 'options', 'chat'] as const).find((p) => p === name) ?? 'closet' };
 };
 
 let moves = 0;

@@ -144,7 +144,7 @@ export function Toast() {
     return () => clearTimeout(timer);
   }, [text, undo, n]);
   return (
-    <div role="status" className="pointer-events-none fixed inset-x-4 bottom-[calc(80px+env(safe-area-inset-bottom))] z-40 flex justify-center">
+    <div role="status" className="pointer-events-none fixed inset-x-4 bottom-[calc(var(--toast,80px)+env(safe-area-inset-bottom))] z-40 flex justify-center">
       <AnimatePresence mode="popLayout">
         {text && (
           <motion.div key={n} initial={{ opacity: 0, y: 24, scale: 0.94 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.94 }} transition={SPRING}
