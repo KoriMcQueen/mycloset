@@ -1,0 +1,140 @@
+import { useSyncExternalStore } from 'react';
+import type { Vibe } from './lib/vibe';
+import type { Category, ClothingItem, ColorName, Season, Style, Subcategory } from './types';
+
+const en = {
+  closet: 'Closet', studio: 'Outfits', add: 'Add', calendar: 'Calendar', insights: 'Insights', settings: 'Settings',
+  items: '{n} items', oneItem: '1 item', search: 'Search brand, colour, type', all: 'All', filters: 'Filters', clear: 'Clear', show: 'Show {n}',
+  back: 'Back', undo: 'Undo', deleted: 'Item deleted', moved: 'Order changed', close: 'Close', cancel: 'Cancel',
+  category: 'Category', type: 'Type', color: 'Colour', season: 'Season', style: 'Style', status: 'Availability', brand: 'Brand',
+  available: 'Ready to wear', laundry: 'In the laundry',
+  sort: 'Sort', sort_mine: 'My order', sort_newest: 'Newest', sort_brand: 'Brand', sort_price: 'Price',
+  empty_title: 'Your closet is empty', empty_body: 'Add photos of your clothes. The background is removed on this phone.',
+  no_match: 'Nothing matches these filters', clear_filters: 'Clear filters',
+  add_title: 'Add clothes', take_photo: 'Take a photo', choose_photos: 'Choose photos', choose_hint: 'Pick several at once',
+  import_file: 'Import a file', import_hint: 'A backup or your Acloset file',
+  new_items: 'New items', new_hint: 'Choose a category for each item, then add them to the closet.', new_none: 'No new items waiting', new_waiting: 'New, still to finish: {x}',
+  add_n: 'Add {n} to closet', pick_category: 'Choose category', queued: 'Waiting', working: 'Removing background',
+  model_loading: 'Downloading the background remover, {n}%. This happens once.',
+  bg_failed: 'The background is still in this photo', try_again: 'Try again', use_original: 'Use original photo', remove_bg: 'Remove background',
+  unreadable: '{n} photos could not be read. Use JPEG, PNG or HEIC from your phone.', full: 'This phone is out of space for the app. Free some space, then try again.',
+  details: 'Details', name: 'Name', price: 'Price', bought: 'Bought on', warmth: 'Warmth', warmth_1: 'Very light', warmth_2: 'Light', warmth_3: 'Medium', warmth_4: 'Warm', warmth_5: 'Very warm',
+  rain: 'Good in the rain', rating: 'Rating', stars: '{n} out of 5', main_color: 'Main colour', to_laundry: 'Put in laundry', washed: 'Mark as washed', last_washed: 'Last washed {d}',
+  delete: 'Delete item', missing: 'This item is no longer in your closet',
+  oneOutfit: '1 outfit', outfits: '{n} outfits', no_outfits: 'No outfits yet', no_outfits_body: 'Tap the plus to create one, or import your Acloset file.', outfit: 'Outfit', show_as: 'Show outfits', mode_flat: 'Flat', mode_3d: '3D', next: 'Next outfit', previous: 'Previous outfit', delete_outfit: 'Delete outfit', outfit_deleted: 'Outfit deleted', worn_in: 'Outfits with this item', no_3d: 'This device cannot show the figure', import_go: 'Add to closet', import_added: 'Added',
+  day_look: 'Look of the day', another: 'Another look', spin: 'Spin it, tap to open', view_grid: 'Show as grid', view_globe: 'Show as globe', view_runway: 'Show as runway',
+  loading: 'Loading your closet', theme: 'Theme', theme_studio: 'Studio', theme_mint: 'Mint', theme_bordeaux: 'Bordeaux', theme_olive: 'Olive', theme_leather: 'Leather',
+  language: 'Language', currency: 'Currency for new items', storage: 'Storage', used: '{n} MB used on this phone', protected: 'Protected from automatic cleanup', not_protected: 'The browser may clear this data when space runs low. Keep a backup.',
+  backup: 'Backup', backup_body: 'Your closet lives only on this phone. Save a backup file somewhere else.', backup_make: 'Create backup', backup_working: 'Creating backup, {n}%', backup_save: 'Save backup file', backup_never: 'No backup yet', backup_last: 'Last backup {d}', backup_failed: 'The backup could not be created. Free some space, then try again.',
+  restore: 'Import or restore', restore_body: 'Adds what is missing. Items already here stay as they are.',
+  import_title: 'Check before adding', import_counts: '{a} new, {b} already in your closet', import_other: '{n} outfits, calendar days and trips will be added too', import_add: 'Add {x}', import_working: 'Adding, {n}%', import_nothing: 'Everything in this file is already here', import_done: 'Added {x}', import_partial: 'Added {x}. {f} could not be added.', import_bad: 'This is not a MyCloset file. Choose a .zip backup or import file.', import_newer: 'This file was made by a newer version. Update the app first.',
+  install_title: 'Put MyCloset on your Home Screen', install_body: 'It opens full screen, works offline, and keeps your closet on this phone.', install_1: 'Tap Share. In newer Safari it is inside the ••• button.', install_2: 'Choose Add to Home Screen.', install_3: 'Open MyCloset from its icon.', install_why: 'Clothes added here in Safari do not move to the app, so start from the icon.', install_skip: 'Continue in Safari',
+  update_ready: 'A new version is ready', update: 'Update',
+  soon_insights: 'Cost per wear and forgotten items need calendar history first.',
+  demo: 'Preview only. Changes may be lost, and new photos keep their background.', demo_backup: 'Backup works in the installed app, not in this preview.',
+  credits: 'Background removal by IMG.LY, AGPL-3.0. Sprat typeface by Ethan Nakache, OFL 1.1.',
+  item: "Item", add_wishlist: "Add to wishlist", wishlist: "Wishlist", create_outfit: "Create an outfit", add_to_calendar: "Add to calendar", create_title: "How would you like to create it?", create_free: "Place freely", create_rows: "By category", create_layout: "Layout", create_ideas: "Suggestions", next_step: "Next", save: "Save", save_outfit: "Save outfit", outfit_saved: "Outfit saved", description: "Description", edit_outfit: "Edit outfit", remove: "Remove", to_front: "Bring to front", board_empty: "Tap clothes below to put them here", nothing_here: "Nothing here yet", shuffle: "Shuffle", pin: "Keep this one", remove_row: "Remove {x}", add_category: "Add category", all_clothes: "All clothes", with_wishlist: "With wishlist", any_season: "Any season", add_x: "Add {x}", layout_hint: "Tap a space to choose what goes there", more_ideas: "More ideas", no_ideas: "There are not enough clothes for this choice", edit_color: "Adjust colour", reset: "Reset", photo: "Photo", turn: "Rotate", before: "Before", real_color: "Match the real colour", real_color_hint: "Tap the photo on the colour that is off, then choose what it looks like in reality.", in_photo: "In the photo", in_reality: "In reality", color_saved: "Colour updated", brightness: "Brightness", contrast: "Contrast", saturation: "Saturation", tint: "Tint", warmth_tone: "Warmth", add_outfit: "Add outfit", date: "Date", logged: "Added to the calendar", day_removed: "Removed from the calendar", day_empty: "No outfit on this day", has_outfit: "has an outfit", deleted_outfit: "Deleted outfit", month_before: "Previous month", month_after: "Next month", bought_it: "I bought it", moved_closet: "Moved to the closet",
+} as const;
+
+type Key = keyof typeof en;
+
+const he: Record<Key, string> = {
+  closet: 'ארון', studio: 'לוקים', add: 'הוספה', calendar: 'יומן', insights: 'תובנות', settings: 'הגדרות',
+  items: '{n} פריטים', oneItem: 'פריט אחד', search: 'חיפוש לפי מותג, צבע או סוג', all: 'הכול', filters: 'סינון', clear: 'ניקוי', show: 'הצגת {n}',
+  back: 'חזרה', undo: 'ביטול הפעולה', deleted: 'הפריט נמחק', moved: 'הסדר השתנה', close: 'סגירה', cancel: 'ביטול',
+  category: 'קטגוריה', type: 'סוג', color: 'צבע', season: 'עונה', style: 'סגנון', status: 'זמינות', brand: 'מותג',
+  available: 'מוכן ללבישה', laundry: 'בכביסה',
+  sort: 'מיון', sort_mine: 'הסדר שלי', sort_newest: 'חדש ביותר', sort_brand: 'מותג', sort_price: 'מחיר',
+  empty_title: 'הארון ריק', empty_body: 'אפשר להוסיף תמונות של הבגדים. הרקע מוסר כאן בטלפון.',
+  no_match: 'אין פריטים שמתאימים לסינון', clear_filters: 'ניקוי הסינון',
+  add_title: 'הוספת בגדים', take_photo: 'צילום תמונה', choose_photos: 'בחירת תמונות', choose_hint: 'אפשר לבחור כמה יחד',
+  import_file: 'ייבוא קובץ', import_hint: 'גיבוי או קובץ מ-Acloset',
+  new_items: 'פריטים חדשים', new_hint: 'צריך לבחור קטגוריה לכל פריט ואז להוסיף לארון.', new_none: 'אין פריטים חדשים שממתינים', new_waiting: 'חדשים להשלמה: {x}',
+  add_n: 'הוספת {n} לארון', pick_category: 'בחירת קטגוריה', queued: 'ממתין', working: 'מסיר רקע',
+  model_loading: 'מוריד את מסיר הרקע, {n}%. זה קורה פעם אחת.',
+  bg_failed: 'הרקע עדיין מופיע בתמונה', try_again: 'ניסיון נוסף', use_original: 'שימוש בתמונה המקורית', remove_bg: 'הסרת רקע',
+  unreadable: 'לא היה אפשר לקרוא {n} תמונות. מתאימים JPEG, PNG או HEIC מהטלפון.', full: 'אין מספיק מקום בטלפון. צריך לפנות מקום ולנסות שוב.',
+  details: 'פרטים', name: 'שם', price: 'מחיר', bought: 'תאריך קנייה', warmth: 'רמת חימום', warmth_1: 'קליל מאוד', warmth_2: 'קליל', warmth_3: 'בינוני', warmth_4: 'חם', warmth_5: 'חם מאוד',
+  rain: 'מתאים לגשם', rating: 'דירוג', stars: '{n} מתוך 5', main_color: 'צבע ראשי', to_laundry: 'העברה לכביסה', washed: 'סימון ככובס', last_washed: 'כובס לאחרונה {d}',
+  delete: 'מחיקת הפריט', missing: 'הפריט כבר לא בארון',
+  oneOutfit: 'לוק אחד', outfits: '{n} לוקים', no_outfits: 'עדיין אין לוקים', no_outfits_body: 'לחיצה על הפלוס יוצרת לוק, ואפשר גם לייבא קובץ מ-Acloset.', outfit: 'לוק', show_as: 'תצוגת לוקים', mode_flat: 'שטוח', mode_3d: 'תלת־ממד', next: 'הלוק הבא', previous: 'הלוק הקודם', delete_outfit: 'מחיקת הלוק', outfit_deleted: 'הלוק נמחק', worn_in: 'לוקים עם הפריט', no_3d: 'המכשיר לא יכול להציג את הדמות', import_go: 'הוספה לארון', import_added: 'נוסף',
+  day_look: 'הלוק של היום', another: 'לוק אחר', spin: 'מסובבים, ולוחצים כדי לפתוח', view_grid: 'תצוגת רשת', view_globe: 'תצוגת כדור', view_runway: 'תצוגת מסלול',
+  loading: 'טוען את הארון', theme: 'ערכת צבעים', theme_studio: 'סטודיו', theme_mint: 'מנטה', theme_bordeaux: 'בורדו', theme_olive: 'זית', theme_leather: 'עור',
+  language: 'שפה', currency: 'מטבע לפריטים חדשים', storage: 'אחסון', used: '{n} MB בשימוש בטלפון הזה', protected: 'מוגן ממחיקה אוטומטית', not_protected: 'הדפדפן עלול למחוק את המידע כשאין מקום. חשוב לשמור גיבוי.',
+  backup: 'גיבוי', backup_body: 'הארון נשמר רק בטלפון הזה. כדאי לשמור קובץ גיבוי במקום אחר.', backup_make: 'יצירת גיבוי', backup_working: 'יוצר גיבוי, {n}%', backup_save: 'שמירת קובץ הגיבוי', backup_never: 'עדיין אין גיבוי', backup_last: 'גיבוי אחרון {d}', backup_failed: 'לא היה אפשר ליצור גיבוי. צריך לפנות מקום ולנסות שוב.',
+  restore: 'ייבוא או שחזור', restore_body: 'מוסיף את מה שחסר. פריטים שכבר קיימים לא משתנים.',
+  import_title: 'בדיקה לפני הוספה', import_counts: '{a} חדשים, {b} כבר בארון', import_other: 'יתווספו גם {n} לוקים, ימים ביומן ונסיעות', import_add: 'הוספה: {x}', import_working: 'מוסיף, {n}%', import_nothing: 'כל מה שבקובץ כבר נמצא כאן', import_done: 'נוסף לארון: {x}', import_partial: 'נוסף לארון: {x}. לא נוספו: {f}.', import_bad: 'זה לא קובץ של MyCloset. צריך לבחור קובץ ‎.zip‎ של גיבוי או ייבוא.', import_newer: 'הקובץ נוצר בגרסה חדשה יותר. צריך לעדכן קודם את האפליקציה.',
+  install_title: 'להוסיף את MyCloset למסך הבית', install_body: 'נפתחת על כל המסך, עובדת בלי אינטרנט ושומרת את הארון בטלפון הזה.', install_1: 'לוחצים על שיתוף. ב-Safari החדש הוא בתוך כפתור ה-•••.', install_2: 'בוחרים הוספה למסך הבית.', install_3: 'פותחים את MyCloset מהאייקון.', install_why: 'בגדים שנוספו כאן ב-Safari לא עוברים לאפליקציה, לכן מתחילים מהאייקון.', install_skip: 'להמשיך ב-Safari',
+  update_ready: 'יש גרסה חדשה', update: 'עדכון',
+  soon_insights: 'עלות ללבישה ופריטים נשכחים דורשים קודם היסטוריה ביומן.',
+  demo: 'תצוגה מקדימה בלבד. שינויים עלולים להימחק, והרקע לא מוסר מתמונות חדשות.', demo_backup: 'הגיבוי עובד באפליקציה המותקנת, לא בתצוגה המקדימה.',
+  credits: 'הסרת רקע: IMG.LY, ברישיון AGPL-3.0. הפונט Sprat: Ethan Nakache, ברישיון OFL 1.1.',
+  item: "פריט", add_wishlist: "הוספה לרשימת המשאלות", wishlist: "משאלות", create_outfit: "יצירת לוק", add_to_calendar: "הוספה ליומן", create_title: "איך ליצור את הלוק?", create_free: "מיקום חופשי", create_rows: "לפי קטגוריה", create_layout: "תבנית", create_ideas: "הצעות", next_step: "הבא", save: "שמירה", save_outfit: "שמירת הלוק", outfit_saved: "הלוק נשמר", description: "תיאור", edit_outfit: "עריכת הלוק", remove: "הסרה", to_front: "הבאה לחזית", board_empty: "לחיצה על בגד למטה שמה אותו כאן", nothing_here: "אין כאן עדיין כלום", shuffle: "ערבוב", pin: "להשאיר את זה", remove_row: "הסרת {x}", add_category: "הוספת קטגוריה", all_clothes: "כל הבגדים", with_wishlist: "כולל משאלות", any_season: "כל העונות", add_x: "הוספת {x}", layout_hint: "לחיצה על מקום פותחת בחירה של פריט", more_ideas: "עוד רעיונות", no_ideas: "אין מספיק בגדים לבחירה הזו", edit_color: "דיוק הצבע", reset: "איפוס", photo: "תמונה", turn: "סיבוב", before: "לפני", real_color: "התאמה לצבע האמיתי", real_color_hint: "לוחצים בתמונה על הצבע הלא מדויק, ואז בוחרים איך הוא נראה במציאות.", in_photo: "בתמונה", in_reality: "במציאות", color_saved: "הצבע עודכן", brightness: "בהירות", contrast: "ניגודיות", saturation: "רוויה", tint: "גוון", warmth_tone: "חום", add_outfit: "הוספת לוק", date: "תאריך", logged: "נוסף ליומן", day_removed: "הוסר מהיומן", day_empty: "אין לוק ביום הזה", has_outfit: "יש לוק", deleted_outfit: "לוק שנמחק", month_before: "החודש הקודם", month_after: "החודש הבא", bought_it: "קניתי את זה", moved_closet: "עבר לארון",
+};
+
+/** Descriptions of whole outfits. */
+const vibes: Record<Vibe, [string, string]> = {
+  elegant_evening: ["Elegant evening", "ערב אלגנטי"],
+  business_formal: ["Business formal", "עסקי רשמי"],
+  business_casual: ["Business casual", "ביזנס קז'ואל"],
+  smart_casual: ["Smart casual", "סמארט קז'ואל"],
+  quiet_elegance: ["Quiet elegance", "אלגנטיות שקטה"],
+  modern_classic: ["Modern classic", "קלאסי מודרני"],
+  evening_out: ["Evening out", "יציאה בערב"],
+  casual_friday: ["Casual Friday", "שישי קז'ואל"],
+  cozy_weekend: ["Cozy weekend", "סופ\"ש נעים"],
+  relaxed_weekend: ["Relaxed weekend", "סופ\"ש רגוע"],
+  everyday_street: ["Everyday street", "סטריט יומיומי"],
+  layered_street: ["Layered street", "סטריט בשכבות"],
+  varsity_street: ["Varsity street", "סטריט קולג'"],
+  basketball_street: ["Basketball street", "סטריט כדורסל"],
+  workwear: ["Workwear", "וורקוור"],
+  athleisure: ["Athleisure", "ספורטיבי נוח"],
+  sporty_chic: ["Sporty chic", "ספורט שיק"],
+  easy_summer: ["Easy summer", "קיץ קליל"],
+  summer_smart: ["Smart summer", "קיץ מוקפד"],
+  winter_layers: ["Winter layers", "שכבות חורף"],
+};
+
+type Term = Category | Subcategory | ColorName | Season | Style;
+const terms: Record<Term, [string, string]> = {
+  top: ['Tops', 'חלק עליון'], bottom: ['Bottoms', 'חלק תחתון'], outerwear: ['Outerwear', 'עליוניות'], shoes: ['Shoes', 'נעליים'], bag: ['Bags', 'תיקים'], accessory: ['Accessories', 'אקססוריז'],
+  tshirt: ['T-shirt', 'טי שירט'], polo: ['Polo', 'פולו'], shirt: ['Shirt', 'חולצה מכופתרת'], knit: ['Knitwear', 'סריג'], cardigan: ['Cardigan', 'קרדיגן'], sweatshirt: ['Sweatshirt', 'סווטשירט'], tank: ['Tank top', 'גופייה'],
+  trousers: ['Trousers', 'מכנסיים'], jeans: ['Jeans', "ג'ינס"], joggers: ['Joggers', 'טרנינג'], shorts: ['Shorts', 'מכנסיים קצרים'], skirt: ['Skirt', 'חצאית'],
+  dress: ['One-piece', 'חלק אחד'], onePiece: ['Dress', 'שמלה'], jumpsuit: ['Overalls', 'אוברול'],
+  jacket: ['Jacket', "ז'קט"], leather: ['Leather jacket', "ז'קט עור"], overshirt: ['Overshirt', 'אוברשירט'], blazer: ['Blazer', 'בלייזר'], coat: ['Coat', 'מעיל'], vest: ['Vest', 'וסט'],
+  sneakers: ['Sneakers', 'סניקרס'], loafers: ['Loafers', 'לואפרס'], boots: ['Boots', 'מגפיים'], sandals: ['Sandals', 'סנדלים'], formalShoes: ['Formal shoes', 'נעליים אלגנטיות'],
+  backpack: ['Backpack', 'תיק גב'], tote: ['Tote', 'טוט'], crossbody: ['Crossbody', 'תיק צד'],
+  watch: ['Watch', 'שעון'], belt: ['Belt', 'חגורה'], jewelry: ['Jewellery', 'תכשיט'], hat: ['Hat', 'כובע'], scarf: ['Scarf', 'צעיף'], sunglasses: ['Sunglasses', 'משקפי שמש'], tie: ['Tie', 'עניבה'],
+  black: ['Black', 'שחור'], gray: ['Gray', 'אפור'], white: ['White', 'לבן'], beige: ['Beige', "בז'"], brown: ['Brown', 'חום'], burgundy: ['Burgundy', 'בורדו'], red: ['Red', 'אדום'], pink: ['Pink', 'ורוד'], orange: ['Orange', 'כתום'], yellow: ['Yellow', 'צהוב'], olive: ['Olive', 'זית'], green: ['Green', 'ירוק'], lightblue: ['Light blue', 'תכלת'], blue: ['Blue', 'כחול'], navy: ['Navy', 'כחול כהה'], purple: ['Purple', 'סגול'],
+  spring: ['Spring', 'אביב'], summer: ['Summer', 'קיץ'], fall: ['Fall', 'סתיו'], winter: ['Winter', 'חורף'],
+  casual: ['Casual', "קז'ואל"], work: ['Work', 'עבודה'], evening: ['Evening', 'ערב'], sport: ['Sport', 'ספורט'],
+};
+
+type Lang = 'en' | 'he';
+let lang: Lang = 'en';
+const listeners = new Set<() => void>();
+
+export function setLang(next: Lang) {
+  lang = next;
+  document.documentElement.lang = next;
+  document.documentElement.dir = next === 'he' ? 'rtl' : 'ltr';
+  listeners.forEach((l) => l());
+}
+
+export const t = (key: Key, vars: Record<string, string | number> = {}) =>
+  (lang === 'he' ? he : en)[key].replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
+export const vibeName = (v: Vibe) => vibes[v][lang === 'he' ? 1 : 0];
+export const term = (key: Term) => terms[key][lang === 'he' ? 1 : 0];
+export const countItems = (n: number) => (n === 1 ? t('oneItem') : t('items', { n }));
+export const countOutfits = (n: number) => (n === 1 ? t('oneOutfit') : t('outfits', { n }));
+export const showDate = (d: Date) => d.toLocaleDateString(lang === 'he' ? 'he-IL' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+export const itemTitle = (i: ClothingItem) => i.name ?? (i.subcategory ? term(i.subcategory) : i.category ? term(i.category) : t('new_items'));
+
+/** Text used by search, in both languages, so either one finds an item. */
+export const searchText = (i: ClothingItem) =>
+  [i.name, i.brand, ...[i.category, i.subcategory, ...i.colors.map((c) => c.name), ...i.seasons, ...i.styles].flatMap((k) => (k ? terms[k] : []))]
+    .filter(Boolean).join(' ');
+
+/** Re-renders the component when the language changes. */
+export const useLang = () => useSyncExternalStore((l) => (listeners.add(l), () => void listeners.delete(l)), () => lang);

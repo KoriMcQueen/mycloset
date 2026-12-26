@@ -1,0 +1,97 @@
+@import 'tailwindcss';
+
+@font-face {
+  font-family: 'Sprat';
+  src: url('./fonts/sprat.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@theme {
+  --color-ground: #f6f6f7;
+  --color-card: #ffffff;
+  --color-tile: #e9eaed;
+  --color-on-tile: #16181d;
+  --color-ink: #16181d;
+  --color-on-ink: #ffffff;
+  --color-muted: #63666f;
+  --color-line: #d9dade;
+  --color-wine: #5c1524;
+  --color-on-wine: #ffffff;
+  --color-alert: #8a1c2c;
+  --font-sans: 'Assistant Variable', system-ui, sans-serif;
+  --font-display: 'Sprat', 'Bellefair', 'Assistant Variable', serif;
+}
+
+/* Each theme restates the tokens above. Garment tiles stay light, so black clothes show on all of them. */
+[data-theme='mint'] {
+  --color-ground: #fafaf4; --color-tile: #d4e6df; --color-ink: #141413; --color-on-tile: #141413; --color-on-ink: #fafaf4;
+  --color-muted: #635e5a; --color-line: #e2e0d1; --color-wine: #635e5a; --color-on-wine: #fafaf4;
+}
+[data-theme='bordeaux'] {
+  --color-ground: #f5efdb; --color-card: #fdfaf0; --color-tile: #efeee8; --color-ink: #33241f; --color-on-tile: #33241f; --color-on-ink: #f5efdb;
+  --color-muted: #6f5d55; --color-line: #ddd3bb; --color-wine: #461222; --color-on-wine: #f5efdb; --color-alert: #461222;
+}
+[data-theme='olive'] {
+  --color-ground: #f8f5f2; --color-tile: #dcd6c2; --color-ink: #22201b; --color-on-tile: #22201b; --color-on-ink: #f8f5f2;
+  --color-muted: #69675a; --color-line: #dcd6c2; --color-wine: #88876d; --color-on-wine: #22201b; --color-alert: #7d4a22;
+}
+[data-theme='leather'] {
+  color-scheme: dark;
+  --color-ground: #1a1918; --color-card: #282523; --color-tile: #b7aea1; --color-ink: #f8f8f8; --color-on-tile: #1a1918; --color-on-ink: #1a1918;
+  --color-muted: #b7aea1; --color-line: #45403c; --color-wine: #503125; --color-on-wine: #f8f8f8; --color-alert: #e0a58c;
+}
+
+/* Sprat's own axis ranges: width 100 to 200, weight 10 to 200. */
+@utility font-display { font-family: var(--font-display); font-variation-settings: 'wdth' 100, 'wght' 110; letter-spacing: -0.01em; }
+
+@layer base {
+  :root:not([data-theme='leather']) { color-scheme: light; }
+  html { -webkit-text-size-adjust: 100%; scroll-padding-top: 5rem; }
+  body { background: var(--color-ground); color: var(--color-ink); font-family: var(--font-sans); font-size: 16px; overflow-x: clip; transition: background-color 0.3s; -webkit-tap-highlight-color: transparent; }
+  button, label, select { touch-action: manipulation; }
+  /* A long press or a slip of the finger should not select the interface like a web page. */
+  body, dialog { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior-y: none; }
+  input, textarea { -webkit-user-select: text; user-select: text; }
+  button:not(:disabled), label:has(input), select { cursor: pointer; }
+  /* Every control gives way under the finger. */
+  button, .press { transition: scale 0.18s cubic-bezier(0.3, 1.6, 0.6, 1); }
+  button:not(:disabled):active, .press:active { scale: 0.95; }
+  :focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+}
+
+@utility scroller {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+@utility field {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 4px;
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+  padding-inline: 12px;
+  font-size: 16px;
+}
+
+.spotlight::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 0.25s; background: radial-gradient(140px at var(--x, 50%) var(--y, 50%), rgb(255 255 255 / 0.75), transparent); mix-blend-mode: soft-light; }
+.spotlight:active::after { opacity: 1; }
+@media (hover: hover) { .spotlight:hover::after { opacity: 1; } }
+.tile { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+
+/* The sheet rises from where the thumb is. */
+@keyframes rise { from { transform: translateY(24px); opacity: 0; } }
+@keyframes breathe { 50% { opacity: 0.35; } }
+dialog.sheet { animation: rise 0.18s ease-out; }
+dialog.sheet::backdrop { background: rgb(22 24 29 / 0.4); }
+.breathe { animation: breathe 1.4s ease-in-out infinite; }
+
+/* Colour sliders show what each end does. */
+.tone { -webkit-appearance: none; appearance: none; background: transparent; }
+.tone::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--track); border: 1px solid rgb(0 0 0 / 0.12); }
+.tone::-moz-range-track { height: 6px; border-radius: 3px; background: var(--track); }
+.tone::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -12px; border-radius: 50%; background: #fff; border: 1px solid rgb(0 0 0 / 0.15); box-shadow: 0 1px 4px rgb(0 0 0 / 0.3); }
+.tone::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; background: #fff; border: 1px solid rgb(0 0 0 / 0.15); }

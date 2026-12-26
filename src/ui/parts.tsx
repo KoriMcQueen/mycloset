@@ -1,0 +1,167 @@
+import { ArrowLeft, ArrowRight, X } from 'lucide-react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { create } from 'zustand';
+import { db, UNDO_TIME, unpackImage } from '../db';
+import { t, useLang } from '../i18n';
+import { goBack } from '../nav';
+import { SPRING } from './motion';
+
+export const useImage = (id: string | undefined) => {
+  const [url, setUrl] = useState<string>();
+  useEffect(() => {
+    if (!id) return setUrl(undefined);
+    let made: string | undefined;
+    let gone = false;
+    void db.images.get(id).then((row) => {
+      if (gone || !row) return;
+      made = URL.createObjectURL(unpackImage(row));
+      setUrl(made);
+    });
+    return () => {
+      gone = true;
+      if (made) URL.revokeObjectURL(made);
+    };
+  }, [id]);
+  return url;
+};
+
+export function Photo({ id, alt, className = '', onReady }: { id?: string; alt: string; className?: string; onReady?: (img: HTMLImageElement) => void }) {
+  const url = useImage(id);
+  const [inline, setInline] = useState<{ id: string; url: string }>();
+  // Some embedded browsers refuse object URLs; the same picture as a data URL still shows.
+  const retry = async () => {
+    const row = id && inline?.id !== id ? await db.images.get(id) : undefined;
+    if (!row) return;
+    const reader = new FileReader();
+    reader.onload = () => setInline({ id: row.id, url: reader.result as string });
+    reader.readAsDataURL(unpackImage(row));
+  };
+  return url ? <img src={inline?.id === id ? inline?.url : url} onLoad={(e) => onReady?.(e.currentTarget)} onError={() => void retry()} alt={alt} className={`object-contain ${className}`} draggable={false} /> : <span className={className} />;
+}
+
+export function Button({ kind = 'main', className = '', ...props }: React.ComponentProps<'button'> & { kind?: 'main' | 'quiet' | 'danger' }) {
+  const look = {
+    main: 'bg-ink text-on-ink disabled:bg-line disabled:text-muted',
+    quiet: 'bg-card border border-line',
+    danger: 'text-alert font-semibold',
+  }[kind];
+  return <button type="button" {...props} className={`inline-flex min-h-12 items-center justify-center gap-2 rounded px-5 font-semibold ${look} ${className}`} />;
+}
+
+export function IconButton({ label, className = '', ...props }: React.ComponentProps<'button'> & { label: string }) {
+  return <button type="button" aria-label={label} {...props} className={`relative grid size-11 shrink-0 place-items-center rounded-full ${className}`} />;
+}
+
+export function Chip({ on, className = '', ...props }: React.ComponentProps<'button'> & { on: boolean }) {
+  return (
+    <button type="button" aria-pressed={on} {...props}
+      className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded border px-4 ${on ? 'border-ink bg-ink text-on-ink' : 'border-line bg-card'} ${className}`} />
+  );
+}
+
+export function PageHeader({ title, children }: { title: string; children?: ReactNode }) {
+  const lang = useLang();
+  const Back = lang === 'he' ? ArrowRight : ArrowLeft;
+  return (
+    <header className="sticky top-0 z-20 flex items-center gap-1 bg-ground px-2 pb-1 pt-[max(8px,env(safe-area-inset-top))]">
+      <IconButton label={t('back')} onClick={() => goBack()}><Back size={22} /></IconButton>
+      <h1 className="min-w-0 flex-1 truncate font-display text-2xl">{title}</h1>
+      {children}
+    </header>
+  );
+}
+
+export function Sheet({ title, onClose, children, footer }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  /** Pulling the top edge down closes the sheet, as in phone apps. */
+  const pull = (e: React.PointerEvent<HTMLElement>) => {
+    if ((e.target as HTMLElement).closest('button')) return;
+    const dialog = ref.current!;
+    const grip = e.currentTarget;
+    const start = { y: e.clientY, at: e.timeStamp };
+    grip.setPointerCapture(e.pointerId);
+    dialog.style.transition = 'none';
+    const move = (ev: PointerEvent) => { dialog.style.translate = `0 ${Math.max(0, ev.clientY - start.y)}px`; };
+    const end = (ev: PointerEvent) => {
+      grip.removeEventListener('pointermove', move);
+      grip.removeEventListener('pointerup', end);
+      grip.removeEventListener('pointercancel', end);
+      const far = ev.clientY - start.y;
+      const leave = ev.type === 'pointerup' && (far > 120 || (far > 30 && far / (ev.timeStamp - start.at) > 0.6));
+      dialog.style.transition = 'translate 0.22s ease-out';
+      dialog.style.translate = leave ? '0 100%' : '';
+      if (leave) setTimeout(onClose, 200);
+    };
+    grip.addEventListener('pointermove', move);
+    grip.addEventListener('pointerup', end);
+    grip.addEventListener('pointercancel', end);
+  };
+  useEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = '';
+      dialog.close();
+    };
+  }, []);
+  return (
+    <dialog ref={ref} aria-label={title} onCancel={(e) => { e.preventDefault(); onClose(); }} onClick={(e) => e.target === ref.current && onClose()}
+      className="sheet fixed inset-x-0 bottom-0 top-auto m-0 mx-auto max-h-[88dvh] w-full max-w-xl overflow-hidden rounded-t-2xl bg-ground text-ink shadow-2xl">
+      <div className="flex max-h-[88dvh] flex-col">
+        <div onPointerDown={pull} className="relative flex touch-none items-center justify-between ps-5 pe-2 pt-5 before:absolute before:left-1/2 before:top-2 before:h-1 before:w-10 before:-translate-x-1/2 before:rounded-full before:bg-line">
+          <h2 className="font-display text-2xl">{title}</h2>
+          <IconButton label={t('close')} onClick={onClose}><X size={22} /></IconButton>
+        </div>
+        <div className="overflow-y-auto overscroll-contain px-5 pb-5">{children}</div>
+        <div className={`px-5 pb-[max(16px,env(safe-area-inset-bottom))] ${footer ? 'border-t border-line pt-3' : ''}`}>{footer}</div>
+      </div>
+    </dialog>
+  );
+}
+
+export function Field({ label, children }: { label: string; children: ReactNode }) {
+  return <label className="block"><span className="mb-1.5 block text-sm text-muted">{label}</span>{children}</label>;
+}
+
+export function ChipGroup({ label, children }: { label: string; children: ReactNode }) {
+  return <fieldset><legend className="mb-1.5 text-sm text-muted">{label}</legend><div className="flex flex-wrap gap-2">{children}</div></fieldset>;
+}
+
+export const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+
+const useToast = create<{ text?: string; undo?: () => void; n: number }>(() => ({ n: 0 }));
+/** With `undo`, the message shows an Undo button and how long it stays available. */
+export const toast = (text: string, undo?: () => void) => useToast.setState((s) => ({ text, undo, n: s.n + 1 }));
+
+export function Toast() {
+  const { text, undo, n } = useToast();
+  const hide = () => useToast.setState({ text: undefined, undo: undefined });
+  useEffect(() => {
+    if (!text) return;
+    const timer = setTimeout(hide, undo ? UNDO_TIME : 5000);
+    return () => clearTimeout(timer);
+  }, [text, undo, n]);
+  return (
+    <div role="status" className="pointer-events-none fixed inset-x-4 bottom-[calc(80px+env(safe-area-inset-bottom))] z-40 flex justify-center">
+      <AnimatePresence mode="popLayout">
+        {text && (
+          <motion.div key={n} initial={{ opacity: 0, y: 24, scale: 0.94 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.94 }} transition={SPRING}
+            className="pointer-events-auto flex items-center rounded bg-ink ps-4 text-on-ink shadow-lg">
+            <p className="py-3 pe-4">{text}</p>
+            {undo && (
+              <button type="button" onClick={() => { undo(); hide(); }} className="flex min-h-12 items-center gap-2 pe-4 font-semibold">
+                <svg viewBox="0 0 20 20" className="size-5 -rotate-90" aria-hidden>
+                  <circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" strokeOpacity=".3" strokeWidth="2" />
+                  <motion.circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" strokeWidth="2" initial={{ pathLength: 1 }} animate={{ pathLength: 0 }} transition={{ duration: UNDO_TIME / 1000, ease: 'linear' }} />
+                </svg>
+                {t('undo')}
+              </button>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}

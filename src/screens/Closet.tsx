@@ -1,0 +1,214 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import { Globe as GlobeIcon, LayoutGrid, Search, Settings2, SlidersHorizontal, WashingMachine, X } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { useEffect, useMemo, useState } from 'react';
+import { create } from 'zustand';
+import { db } from '../db';
+import { countItems, itemTitle, searchText, t, term, useLang } from '../i18n';
+import { colorRail, filterItems, NO_FILTERS, type Filters } from '../lib/closet';
+import { go } from '../nav';
+import { CATEGORIES, SEASONS, STYLES, type ClothingItem, type ColorName } from '../types';
+import { DayLook } from '../ui/DayLook';
+import { Globe } from '../ui/Globe';
+import { Title } from '../ui/Title';
+import { useAddMenu } from '../ui/AddMenu';
+import { readImportFile } from '../ui/Import';
+import { arriveAt, followLight, hasSpot, leaveFrom, RollingText, SPRING } from '../ui/motion';
+import { useDragOrder } from '../ui/useDragOrder';
+import { Button, Chip, ChipGroup, IconButton, Photo, Sheet, toast, toggle } from '../ui/parts';
+import { isDemo } from '../ui/env';
+
+const useFilters = create<{ f: Filters; set: (p: Partial<Filters>) => void }>((set) => ({
+  f: NO_FILTERS,
+  set: (p) => set((s) => ({ f: { ...s.f, ...p } })),
+}));
+
+export function Closet({ visible }: { visible: boolean }) {
+  useLang();
+  const all = useLiveQuery(() => db.items.toArray());
+  const { f, set } = useFilters();
+  const [sheet, setSheet] = useState(false);
+  const [globe, setGlobe] = useState(false);
+  const [shelf, setShelf] = useState<'owned' | 'wishlist'>('owned');
+  const items = useMemo(() => all?.filter((i) => !i.deletedAt && !i.draft && i.ownership === shelf) ?? [], [all, shelf]);
+  const wishes = all?.some((i) => !i.deletedAt && !i.draft && i.ownership === 'wishlist') ?? false;
+  // The last wish was bought or deleted: back to the closet.
+  useEffect(() => { if (all && shelf === 'wishlist' && !wishes) setShelf('owned'); }, [all, shelf, wishes]);
+  const drafts = all?.filter((i) => !i.deletedAt && i.draft).length ?? 0;
+  const shown = useMemo(() => filterItems(items, f, searchText), [items, f]);
+  const rail = useMemo(() => colorRail(items), [items]);
+  const used = CATEGORIES.filter((c) => items.some((i) => i.category === c));
+  const active = f.seasons.length + f.styles.length + f.brands.length + (f.status ? 1 : 0);
+  const saveOrder = async (ids: string[]) => {
+    // Only the visible tiles trade places, so a filtered closet keeps the rest in order.
+    const before = shown.map((i) => ({ key: i.id, changes: { sortOrder: i.sortOrder } }));
+    const slots = before.map((b) => b.changes.sortOrder);
+    setPending(ids);
+    await db.items.bulkUpdate(ids.map((key, n) => ({ key, changes: { sortOrder: slots[n], updatedAt: Date.now() } })));
+    toast(t('moved'), () => void db.items.bulkUpdate(before));
+  };
+  const { drag, onPointerDown, wasDrag } = useDragOrder(shown.map((i) => i.id), f.sort === 'mine', (ids) => void saveOrder(ids));
+  const [pending, setPending] = useState<string[]>();
+  useEffect(() => setPending(undefined), [shown]);
+  const order = drag?.order ?? pending;
+  const inOrder = order ? order.flatMap((id) => shown.find((i) => i.id === id) ?? []) : shown;
+  const moveKey = inOrder.map((i) => i.id).join();
+  const held = drag && shown.find((i) => i.id === drag.id);
+
+  // Coming back from an item: its photo flies home to the tile.
+  useEffect(() => {
+    if (!visible) return;
+    const frame = requestAnimationFrame(() => {
+      const home = [...document.querySelectorAll<HTMLElement>('[data-tile]')].find((el) => hasSpot(el.dataset.tile!));
+      const img = home?.querySelector('img');
+      if (home && img) arriveAt(img, home.dataset.tile!);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [visible]);
+  if (!all) return null;
+
+  return (
+    <main className="mx-auto max-w-5xl pb-32">
+      {items.length > 0 && <DayLook visible={visible} />}
+      <header id="shelf" className={`flex items-end justify-between ps-5 pe-3 ${items.length ? 'pt-6' : 'pt-[max(20px,env(safe-area-inset-top))]'}`}>
+        <div className="flex items-baseline gap-3">
+          <Title text={t('closet')} />
+          {items.length > 0 && <RollingText className="text-muted" text={countItems(shown.length)} />}
+        </div>
+        <IconButton label={t('settings')} onClick={() => go('options')}><Settings2 size={22} /></IconButton>
+      </header>
+
+      {wishes && (
+        <div role="group" aria-label={t('closet')} className="flex gap-2 px-5 pt-4">
+          {(['owned', 'wishlist'] as const).map((s) => <Chip key={s} on={shelf === s} onClick={() => setShelf(s)}>{t(s === 'owned' ? 'closet' : 'wishlist')}</Chip>)}
+        </div>
+      )}
+      {drafts > 0 && (
+        <button type="button" onClick={() => go('new')} className="mx-5 mt-5 flex min-h-12 w-[calc(100%-2.5rem)] items-center justify-between rounded bg-wine px-4 font-semibold text-on-wine">
+          {t('new_waiting', { x: countItems(drafts) })}
+        </button>
+      )}
+
+      {items.length === 0 ? (
+        <section className="px-5 pt-16">
+          <h2 className="font-display text-3xl">{t(isDemo ? 'loading' : 'empty_title')}</h2>
+          {!isDemo && (
+            <>
+          <p className="mb-6 mt-2 max-w-sm text-muted">{t('empty_body')}</p>
+          <div className="flex flex-wrap gap-3">
+            <Button onClick={() => useAddMenu.setState({ open: true })}>{t('add_title')}</Button>
+            <label className="press relative inline-flex min-h-12 items-center rounded border border-line bg-card px-5 font-semibold has-[:focus-visible]:outline-2">
+              {t('import_file')}<input id="first-import" type="file" accept=".zip,application/zip" className="sr-only" onChange={(e) => void readImportFile(e.target.files?.[0])} />
+            </label>
+          </div>
+            </>
+          )}
+        </section>
+      ) : (
+        <>
+          <ColorRail rail={rail} chosen={f.colors} onPick={(c) => set({ colors: toggle(f.colors, c) })} />
+          <div className="mt-5 flex gap-2 px-5">
+            <div className="relative flex-1">
+              <Search size={18} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted" />
+              <input id="search" type="search" value={f.query} onChange={(e) => set({ query: e.target.value })} aria-label={t('search')} placeholder={t('search')}
+                className="field ps-10 [&::-webkit-search-cancel-button]:hidden" />
+              {f.query && <button type="button" aria-label={t('clear')} onClick={() => set({ query: '' })} className="absolute end-0 top-0 grid size-12 place-items-center"><X size={18} /></button>}
+            </div>
+            <button type="button" aria-label={t('filters')} onClick={() => setSheet(true)} className="relative grid size-12 shrink-0 place-items-center rounded border border-line bg-card">
+              <SlidersHorizontal size={20} />
+              {active > 0 && <span className="absolute -end-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-wine text-xs font-bold text-on-wine">{active}</span>}
+            </button>
+          </div>
+          <div className="flex items-center">
+          <div className="scroller mt-3 min-w-0 flex-1 scroll-px-5 gap-6 px-5" role="group" aria-label={t('category')}>
+            {[undefined, ...used].map((c) => (
+              <button key={c ?? 'all'} type="button" aria-pressed={f.category === c} onClick={() => set({ category: c })}
+                className={`relative min-h-12 shrink-0 ${f.category === c ? '' : 'text-muted'}`}>
+                {c ? term(c) : t('all')}
+                {f.category === c && <motion.span layoutId="tab-line" transition={SPRING} className="absolute inset-x-0 bottom-0 h-0.5 bg-ink" />}
+              </button>
+            ))}
+          </div>
+          <IconButton label={t(globe ? 'view_grid' : 'view_globe')} aria-pressed={globe} onClick={() => setGlobe(!globe)} className="me-3 mt-3">
+            {globe ? <LayoutGrid size={21} /> : <GlobeIcon size={21} />}
+          </IconButton>
+          </div>
+          {shown.length && globe ? <Globe items={shown} onOpen={(id) => go(`item-${id}`)} /> : shown.length ? (
+            <ul className="mt-3 grid grid-cols-2 gap-x-2 gap-y-6 px-2 sm:grid-cols-3 md:grid-cols-4">
+              <AnimatePresence initial={false} mode="popLayout">
+                {inOrder.map((i) => <Tile key={i.id} item={i} moveKey={moveKey} lifted={drag?.id === i.id} onPointerDown={onPointerDown(i.id)} onOpen={(img) => { if (wasDrag()) return; leaveFrom(img, i.id); go(`item-${i.id}`); }} />)}
+              </AnimatePresence>
+            </ul>
+          ) : (
+            <section className="px-5 pt-14">
+              <h2 className="mb-5 font-display text-2xl">{t('no_match')}</h2>
+              <Button kind="quiet" onClick={() => set({ ...NO_FILTERS, sort: f.sort })}>{t('clear_filters')}</Button>
+            </section>
+          )}
+        </>
+      )}
+      {held && drag && (
+        <motion.div className="pointer-events-none fixed left-0 top-0 z-40 rounded bg-tile p-4 shadow-2xl" style={{ width: drag.w, height: drag.h }}
+          initial={{ x: drag.x, y: drag.y, scale: 1 }} animate={{ x: drag.x, y: drag.y, scale: 1.06, rotate: 2 }} transition={{ type: 'spring', stiffness: 700, damping: 40 }}>
+          <Photo id={held.thumbId} alt="" className="block size-full" />
+        </motion.div>
+      )}
+      {sheet && <FilterSheet items={items} count={shown.length} onClose={() => setSheet(false)} />}
+    </main>
+  );
+}
+
+function Tile({ item, moveKey, lifted, onPointerDown, onOpen, ref }: {
+  item: ClothingItem; moveKey: string; lifted: boolean; ref?: React.Ref<HTMLLIElement>;
+  onPointerDown: (e: React.PointerEvent<HTMLElement>) => void; onOpen: (img: HTMLImageElement | null) => void;
+}) {
+  return (
+    <motion.li ref={ref} layout="position" layoutDependency={moveKey} transition={SPRING} exit={{ opacity: 0, scale: 0.8 }} initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }}>
+      <button type="button" onClick={(e) => onOpen(e.currentTarget.querySelector('img'))} className="tile block w-full text-start [contain-intrinsic-size:auto_280px] [content-visibility:auto]">
+        <span data-tile={item.id} onPointerDown={onPointerDown} onPointerDownCapture={followLight} onPointerMove={followLight}
+          className={`spotlight relative block aspect-[4/5] rounded bg-tile p-4 shadow-[0_1px_2px_rgb(22_24_29/0.08)] ${lifted ? 'opacity-30' : ''}`}>
+          <Photo id={item.thumbId} alt="" className={`block size-full ${item.manualLaundry ? 'opacity-40' : ''}`} />
+          {item.manualLaundry && <WashingMachine aria-label={t('laundry')} size={20} className="absolute end-3 top-3 text-on-tile" />}
+        </span>
+        <span className="mt-2 block truncate px-2 font-semibold leading-tight">{item.brand ?? itemTitle(item)}</span>
+        <span className="block truncate px-2 text-sm text-muted">{item.brand ? itemTitle(item) : item.colors[0] && term(item.colors[0].name)}</span>
+      </button>
+    </motion.li>
+  );
+}
+
+/** Every stripe is one garment in its real colour. Tapping a group filters the closet. */
+function ColorRail({ rail, chosen, onPick }: { rail: ReturnType<typeof colorRail>; chosen: ColorName[]; onPick: (c: ColorName) => void }) {
+  return (
+    <div className="scroller mt-5 h-20 items-start" role="group" aria-label={t('color')}>
+      {rail.map(({ name, hexes }) => {
+        const on = chosen.includes(name);
+        return (
+          <button key={name} type="button" aria-pressed={on} aria-label={`${term(name)}, ${hexes.length}`} onClick={() => onPick(name)}
+            style={{ flexGrow: hexes.length }} className={`flex min-w-11 transition-[height] -outline-offset-2 ${on ? 'h-20' : chosen.length ? 'h-8' : 'h-14'}`}>
+            {hexes.map((h, i) => <span key={i} className="h-full flex-1" style={{ background: h }} />)}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function FilterSheet({ items, count, onClose }: { items: ClothingItem[]; count: number; onClose: () => void }) {
+  const { f, set } = useFilters();
+  const brands = [...new Set(items.flatMap((i) => (i.brand ? [i.brand] : [])))].sort((a, b) => a.localeCompare(b));
+  return (
+    <Sheet title={t('filters')} onClose={onClose}
+      footer={<div className="flex gap-3"><Button kind="quiet" onClick={() => set({ ...NO_FILTERS, query: f.query })}>{t('clear')}</Button><Button className="flex-1" onClick={onClose}>{t('show', { n: count })}</Button></div>}>
+      <div className="space-y-6 pt-3">
+        <ChipGroup label={t('status')}>
+          {(['available', 'laundry'] as const).map((s) => <Chip key={s} on={f.status === s} onClick={() => set({ status: f.status === s ? undefined : s })}>{t(s)}</Chip>)}
+        </ChipGroup>
+        <ChipGroup label={t('season')}>{SEASONS.map((s) => <Chip key={s} on={f.seasons.includes(s)} onClick={() => set({ seasons: toggle(f.seasons, s) })}>{term(s)}</Chip>)}</ChipGroup>
+        <ChipGroup label={t('style')}>{STYLES.map((s) => <Chip key={s} on={f.styles.includes(s)} onClick={() => set({ styles: toggle(f.styles, s) })}>{term(s)}</Chip>)}</ChipGroup>
+        {brands.length > 0 && <ChipGroup label={t('brand')}>{brands.map((b) => <Chip key={b} on={f.brands.includes(b)} onClick={() => set({ brands: toggle(f.brands, b) })}>{b}</Chip>)}</ChipGroup>}
+        <ChipGroup label={t('sort')}>{(['mine', 'newest', 'brand', 'price'] as const).map((s) => <Chip key={s} on={f.sort === s} onClick={() => set({ sort: s })}>{t(`sort_${s}`)}</Chip>)}</ChipGroup>
+      </div>
+    </Sheet>
+  );
+}

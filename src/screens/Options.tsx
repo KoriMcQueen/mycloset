@@ -1,0 +1,103 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import { useEffect, useState, type ReactNode } from 'react';
+import { DEFAULT_SETTINGS, db, saveSettings, today } from '../db';
+import { showDate, t, useLang } from '../i18n';
+import { createBackup, markBackedUp } from '../lib/backup';
+import { motion } from 'motion/react';
+import { CURRENCIES, THEMES } from '../types';
+import { readImportFile } from '../ui/Import';
+import { isDemo } from '../ui/env';
+import { SPRING } from '../ui/motion';
+import { Button, Chip, PageHeader, toast } from '../ui/parts';
+
+export function Options() {
+  useLang();
+  const settings = useLiveQuery(() => db.settings.get('app')) ?? DEFAULT_SETTINGS;
+  const [ratio, setRatio] = useState<number>();
+  const [file, setFile] = useState<File>();
+  const [space, setSpace] = useState<{ mb: number; safe: boolean }>();
+  useEffect(() => {
+    void (async () => {
+      const usage = (await navigator.storage?.estimate?.())?.usage ?? 0;
+      setSpace({ mb: Math.round(usage / 1e6), safe: (await navigator.storage?.persisted?.()) ?? false });
+    })().catch(() => undefined);
+  }, []);
+
+  const make = async () => {
+    setRatio(0);
+    try {
+      setFile(new File([await createBackup(setRatio)], `wardrobe-${today()}.zip`, { type: 'application/zip' }));
+    } catch (e) {
+      console.warn(e);
+      toast(t('backup_failed'));
+    }
+    setRatio(undefined);
+  };
+  // Saving is a second tap: iOS opens the share sheet only straight after a tap.
+  const save = async () => {
+    if (!file) return;
+    if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); } catch { return; }
+    } else {
+      const url = URL.createObjectURL(file);
+      Object.assign(document.createElement('a'), { href: url, download: file.name }).click();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    }
+    await markBackedUp();
+    setFile(undefined);
+  };
+
+  return (
+    <main className="mx-auto max-w-xl pb-32">
+      <PageHeader title={t('settings')} />
+      
+      <Block title={t('language')}>
+        <div className="flex gap-2">
+          <Chip on={settings.lang === 'en'} lang="en" onClick={() => void saveSettings({ lang: 'en' })}>English</Chip>
+          <Chip on={settings.lang === 'he'} lang="he" onClick={() => void saveSettings({ lang: 'he' })}>עברית</Chip>
+        </div>
+      </Block>
+      <Block title={t('theme')}>
+        <div className="scroller -mx-5 gap-3 px-5 py-2">
+          {THEMES.map((name) => {
+            const on = (settings.theme ?? 'studio') === name;
+            return (
+              <button key={name} type="button" aria-pressed={on} onClick={() => void saveSettings({ theme: name })} className="relative w-24 shrink-0 text-start">
+                <span data-theme={name} className="flex h-28 flex-col justify-between rounded border border-line bg-ground p-2">
+                  <span className="h-14 rounded-xs bg-tile" />
+                  <span className="flex items-center justify-between"><span className="h-1 w-8 bg-ink" /><span className="size-5 rounded-full bg-wine" /></span>
+                </span>
+                {on && <motion.span layoutId="theme-ring" transition={SPRING} className="absolute -inset-1 h-30 rounded-md border-2 border-ink" />}
+                <span className={`mt-2 block text-center text-sm ${on ? 'font-semibold' : 'text-muted'}`}>{t(`theme_${name}`)}</span>
+              </button>
+            );
+          })}
+        </div>
+      </Block>
+      <Block title={t('currency')}><div className="flex gap-2">{CURRENCIES.map((c) => <Chip key={c} on={settings.currency === c} onClick={() => void saveSettings({ currency: c })}>{c}</Chip>)}</div></Block>
+      <Block title={t('backup')}>
+        <p className="mb-1 text-muted">{isDemo ? t('demo_backup') : t('backup_body')}</p>
+        {!isDemo && (
+          <>
+            <p className="mb-4">{settings.lastBackupAt ? t('backup_last', { d: showDate(new Date(settings.lastBackupAt)) }) : t('backup_never')}</p>
+            {file ? <Button className="w-full" onClick={() => void save()}>{t('backup_save')}</Button>
+              : <Button className="w-full" disabled={ratio !== undefined} onClick={() => void make()}>{ratio === undefined ? t('backup_make') : t('backup_working', { n: Math.round(ratio * 100) })}</Button>}
+          </>
+        )}
+      </Block>
+      <Block title={t('restore')}>
+        <p className="mb-4 text-muted">{t('restore_body')}</p>
+        <label className="flex min-h-12 items-center justify-center rounded border border-line bg-card font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-wine">
+          {t('import_file')}
+          <input id="restore" type="file" accept=".zip,application/zip" className="sr-only" onChange={(e) => { void readImportFile(e.target.files?.[0]); e.target.value = ''; }} />
+        </label>
+      </Block>
+      {space && <Block title={t('storage')}><p>{t('used', { n: space.mb })}</p><p className="text-muted">{t(space.safe ? 'protected' : 'not_protected')}</p></Block>}
+      <p className="px-5 pt-8 text-sm text-muted">{t('credits')}</p>
+    </main>
+  );
+}
+
+function Block({ title, children }: { title: string; children: ReactNode }) {
+  return <section className="px-5 pt-8"><h2 className="mb-2 text-lg font-semibold">{title}</h2>{children}</section>;
+}

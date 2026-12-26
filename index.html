@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <title>MyCloset</title>
+    <meta name="claude:search" content="A phone-first digital closet. Browse clothes as cut-out photos on a soft gray grid, filter by category, colour, season, style and availability, add photos and edit each item's details. Similar to wardrobe and outfit planning apps." />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#5c1524" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="MyCloset" />
+    <link rel="apple-touch-icon" href="./icon-180.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="./splash/750x1334.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="./splash/828x1792.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./splash/1125x2436.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./splash/1242x2688.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./splash/1170x2532.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./splash/1284x2778.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./splash/1179x2556.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./splash/1290x2796.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./splash/1206x2622.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./splash/1320x2868.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./splash/1260x2736.png" />
+    <link rel="icon" href="./icon-192.png" />
+    <style>
+      /* Matches the launch image, so opening goes from one to the other without a jump. */
+      #splash { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: #5c1524; transition: opacity 0.35s ease-out; }
+      #splash.done { opacity: 0; pointer-events: none; }
+      #splash svg { width: 200px; overflow: visible; }
+      #splash g { transform-origin: 0 -78px; }
+      #splash.done g { transform: rotate(9deg); transition: transform 0.35s ease-in; }
+    </style>
+  </head>
+  <body>
+    <div id="splash" aria-hidden="true"><svg viewBox="-278 -278 556 556"><g><g fill="none" stroke="#f5efdb" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"><path d="M-46 -78a34 34 0 1 1 46 32q0 20 0 30"/><path d="M0 -16L148 74a19 19 0 0 1 -10 35H-138a19 19 0 0 1 -10 -35Z"/></g></g></svg></div>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
