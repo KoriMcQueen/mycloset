@@ -1,6 +1,8 @@
 import { BringToFront, X, RotateCw } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { db, unpackImage } from '../db';
 import { t } from '../i18n';
+import { align, clothIn, linesOf, straighten, WHOLE, type Cloth, type Guides } from '../look/align';
 import { goBack } from '../nav';
 import type { Category, ClothingItem, Outfit, Placed } from '../types';
 import { BOARD, boxOf, placeAll } from '../ui/FlatLook';
@@ -9,8 +11,8 @@ import { IconButton, PageHeader, Photo } from '../ui/parts';
 import { SaveOutfit } from '../ui/SaveOutfit';
 
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
-/** Lets go of tiny tilts, so clothes are easy to set straight again. */
-const settle = (deg: number) => { const d = ((((deg + 180) % 360) + 360) % 360) - 180; return Math.abs(d) < 4 ? 0 : d; };
+/** How close a finger has to bring a piece to a line for it to stop there, in pixels of the screen. */
+const REACH = 6;
 
 /** Free placement: drag to move, pinch or pull the corner to size and turn. */
 export function Board({ items: all, existing }: { items: ClothingItem[]; existing?: Outfit }) {
@@ -25,6 +27,26 @@ export function Board({ items: all, existing }: { items: ClothingItem[]; existin
   const [saving, setSaving] = useState(false);
   const board = useRef<HTMLDivElement>(null);
   const fingers = useRef(new Map<number, { x: number; y: number }>());
+  const [guides, setGuides] = useState<Guides>({});
+  const cloths = useRef(new Map<string, Cloth>());
+  const wearing = placed.map((p) => p.itemId).join();
+  // Clothes line up by their own edges, so the empty margins of their photos are measured first.
+  useEffect(() => {
+    let gone = false;
+    void (async () => {
+      for (const id of wearing.split(',')) {
+        const item = all.find((i) => i.id === id);
+        const photo = item?.imageId ?? item?.thumbId;
+        if (!item || !photo || cloths.current.has(id)) continue;
+        const row = await db.images.get(photo);
+        if (gone || !row) continue;
+        const bitmap = await createImageBitmap(unpackImage(row));
+        cloths.current.set(id, clothIn(bitmap, boxOf(item)));
+        bitmap.close();
+      }
+    })().catch(console.warn);
+    return () => { gone = true; };
+  }, [wearing, all]);
   const find = (id: string) => all.find((i) => i.id === id)!;
   const change = (id: string, patch: (p: Placed) => Partial<Placed>) =>
     setPlaced((list) => list.map((p) => {
@@ -42,6 +64,33 @@ export function Board({ items: all, existing }: { items: ClothingItem[]; existin
     setHeld(item.id);
   };
 
+  const limit = (p: Placed): Placed => ({ ...p, x: clamp(p.x, 0, BOARD.w), y: clamp(p.y, 0, BOARD.h), scale: clamp(p.scale, 0.3, 2.4) });
+  const lines = (p: Placed) => {
+    const all = linesOf(p, boxOf(find(p.itemId)), cloths.current.get(p.itemId) ?? WHOLE);
+    // Small things offer only their middle. With every edge of each one there would be a stop everywhere.
+    return (all.right ?? 0) - (all.left ?? 0) < 90 ? { middle: all.middle } : all;
+  };
+  const shown = useRef('');
+  const show = (g: Guides) => {
+    const now = `${g.x ?? ''}/${g.y ?? ''}/${g.turn ?? ''}`;
+    if (now === shown.current) return;
+    shown.current = now;
+    if (now !== '//') navigator.vibrate?.(8);
+    setGuides(g);
+  };
+  /** Puts a piece where the fingers have it, or on the line it is close to. */
+  const put = (free: Placed, how: { turning: boolean; moving: boolean }) => {
+    const { deg, straight } = how.turning ? straighten(free.rotation) : { deg: free.rotation, straight: false };
+    const next = limit({ ...free, rotation: deg });
+    const { dx, dy, guides: g } = how.moving
+      ? align(lines(next), placedNow.current.filter((p) => p.itemId !== free.itemId).map(lines), BOARD, REACH * unit())
+      : { dx: 0, dy: 0, guides: {} };
+    show({ ...g, turn: straight || undefined });
+    change(free.itemId, () => ({ x: next.x + dx, y: next.y + dy, scale: next.scale, rotation: next.rotation }));
+  };
+  const placedNow = useRef(placed);
+  placedNow.current = placed;
+
   const unit = () => BOARD.w / board.current!.clientWidth;
   /** Follows one or two fingers. What moves is decided when the first one lands. */
   const press = (id: string) => (e: React.PointerEvent<HTMLElement>) => {
@@ -54,6 +103,10 @@ export function Board({ items: all, existing }: { items: ClothingItem[]; existin
     fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     el.setPointerCapture(e.pointerId);
     if (fingers.current.size > 1) return;
+    // Where the fingers alone would have it. What is seen may be held on a line nearby.
+    let free = placedNow.current.find((o) => o.itemId === id);
+    if (!free) return;
+    let turning = false;
     const move = (ev: PointerEvent) => {
       const before = [...fingers.current.values()].slice(0, 2);
       if (!fingers.current.has(ev.pointerId)) return;
@@ -64,7 +117,10 @@ export function Board({ items: all, existing }: { items: ClothingItem[]; existin
       const line = (l: typeof now) => (l.length < 2 ? undefined : { d: Math.hypot(l[1].x - l[0].x, l[1].y - l[0].y), r: (Math.atan2(l[1].y - l[0].y, l[1].x - l[0].x) * 180) / Math.PI });
       const [p, q] = [line(before), line(now)];
       const k = unit();
-      change(id, (o) => ({ x: o.x + (b.x - a.x) * k, y: o.y + (b.y - a.y) * k, ...(p && q && p.d ? { scale: (o.scale * q.d) / p.d, rotation: o.rotation + q.r - p.r } : {}) }));
+      if (!free) return;
+      free = { ...free, x: free.x + (b.x - a.x) * k, y: free.y + (b.y - a.y) * k, ...(p && q && p.d ? { scale: clamp((free.scale * q.d) / p.d, 0.3, 2.4), rotation: free.rotation + q.r - p.r } : {}) };
+      turning ||= !!(p && q);
+      put(free, { turning, moving: true });
     };
     const end = (ev: PointerEvent) => {
       fingers.current.delete(ev.pointerId);
@@ -72,7 +128,7 @@ export function Board({ items: all, existing }: { items: ClothingItem[]; existin
       el.removeEventListener('pointermove', move);
       el.removeEventListener('pointerup', end);
       el.removeEventListener('pointercancel', end);
-      change(id, (o) => ({ rotation: settle(o.rotation) }));
+      show({});
     };
     el.addEventListener('pointermove', move);
     el.addEventListener('pointerup', end);
@@ -86,8 +142,8 @@ export function Board({ items: all, existing }: { items: ClothingItem[]; existin
     const middle = { x: box.left + o.x / unit(), y: box.top + o.y / unit() };
     const polar = (x: number, y: number) => ({ d: Math.hypot(x - middle.x, y - middle.y), r: (Math.atan2(y - middle.y, x - middle.x) * 180) / Math.PI });
     const from = polar(e.clientX, e.clientY);
-    const move = (ev: PointerEvent) => { const to = polar(ev.clientX, ev.clientY); change(o.itemId, () => ({ scale: (o.scale * to.d) / from.d, rotation: settle(o.rotation + to.r - from.r) })); };
-    const end = () => { grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', end); grip.removeEventListener('pointercancel', end); };
+    const move = (ev: PointerEvent) => { const to = polar(ev.clientX, ev.clientY); put({ ...o, scale: (o.scale * to.d) / from.d, rotation: o.rotation + to.r - from.r }, { turning: true, moving: false }); };
+    const end = () => { show({}); grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', end); grip.removeEventListener('pointercancel', end); };
     grip.addEventListener('pointermove', move);
     grip.addEventListener('pointerup', end);
     grip.addEventListener('pointercancel', end);
@@ -126,6 +182,7 @@ export function Board({ items: all, existing }: { items: ClothingItem[]; existin
               </div>
             );
           })}
+          <Lines guides={guides} held={guides.turn ? placed.find((p) => p.itemId === held) : undefined} />
         </div>
       </div>
       <section className="border-t border-line bg-ground pb-[max(8px,env(safe-area-inset-bottom))]">
@@ -144,6 +201,24 @@ export function Board({ items: all, existing }: { items: ClothingItem[]; existin
       {saving && <SaveOutfit items={placed.map((p) => find(p.itemId))} layout={placed} source="canvas" existing={existing} onClose={() => setSaving(false)}
         onSaved={(id) => (existing ? goBack() : location.replace(`#outfit-${id}`))} />}
     </main>
+  );
+}
+
+/** The lines a piece is held on. They run past the board to the edge of the table. */
+function Lines({ guides, held }: { guides: Guides; held?: Placed }) {
+  const [x, y] = [`${((guides.x ?? 0) / BOARD.w) * 100}%`, `${((guides.y ?? 0) / BOARD.h) * 100}%`];
+  return (
+    <div aria-hidden data-guides className="pointer-events-none absolute inset-0 z-10">
+      {guides.x !== undefined && <span className="absolute -inset-y-full w-[1.5px] -translate-x-1/2 bg-[#d81b60]" style={{ left: x }} />}
+      {guides.y !== undefined && <span className="absolute -inset-x-full h-[1.5px] -translate-y-1/2 bg-[#d81b60]" style={{ top: y }} />}
+      {/* Set straight: a level and a plumb line through the piece itself. */}
+      {held && (
+        <>
+          <span className="absolute -inset-x-full border-t border-dashed border-[#d81b60]" style={{ top: `${(held.y / BOARD.h) * 100}%` }} />
+          <span className="absolute -inset-y-full border-l border-dashed border-[#d81b60]" style={{ left: `${(held.x / BOARD.w) * 100}%` }} />
+        </>
+      )}
+    </div>
   );
 }
 

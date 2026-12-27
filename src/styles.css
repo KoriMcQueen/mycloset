@@ -50,9 +50,11 @@
   /* No scroll bars, as in phone apps. */
   * { scrollbar-width: none; }
   *::-webkit-scrollbar { display: none; width: 0; height: 0; }
+  /* Scrolls in every direction, but never zooms like a web page. */
+  html, dialog { touch-action: pan-x pan-y; }
   html { -webkit-text-size-adjust: 100%; scroll-padding-top: 5rem; }
   body { background: var(--color-ground); color: var(--color-ink); font-family: var(--font-sans); font-size: 16px; overflow-x: clip; transition: background-color 0.3s; -webkit-tap-highlight-color: transparent; }
-  button, label, select { touch-action: manipulation; }
+  button, label, select { touch-action: pan-x pan-y; }
   /* A long press or a slip of the finger should not select the interface like a web page. */
   body, dialog { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior-y: none; }
   input, textarea { -webkit-user-select: text; user-select: text; }
