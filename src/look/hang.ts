@@ -1,10 +1,11 @@
 import type { ClothingItem } from '../types';
 import { readTop, type TopShape } from './anatomy';
+import { openingOf } from './necks';
 
 /** A garment on the rail: seen from the front as in its photo, and from the side. Sizes are for a rail 300 high. */
 export interface Hung {
   front: HTMLCanvasElement;
-  side?: HTMLCanvasElement;
+  side: HTMLCanvasElement;
   /** Height and widths it is shown at. */
   h: number;
   w: number;
@@ -12,10 +13,14 @@ export interface Hung {
   /** Where the hook goes, as a share of the width. */
   neck: number;
   sideNeck: number;
-  /** Hangs from shoulders, from clips, or from a string. */
-  by: 'hanger' | 'clips' | 'string';
-  /** Where the string is tied, as shares of the width and height. */
-  ties?: [number, number][];
+  /** Hangs from shoulders or from clips. */
+  by: 'hanger' | 'clips';
+  /** Front edge of the neck opening. The hanger shows only above it. */
+  opening?: [number, number][];
+  /** Where the middle of the hanger sits, as a share of the height. */
+  peak?: number;
+  /** A raised hood covers the hanger. */
+  covered?: boolean;
 }
 
 const TALLEST = 292;
@@ -23,7 +28,7 @@ const ease = (t: number) => { const c = Math.max(0, Math.min(1, t)); return c * 
 const blank = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
 
 /** The photo without its empty margins, at most `max` high. */
-function trimmed(photo: ImageBitmap, max: number) {
+export function trimmed(photo: ImageBitmap, max: number) {
   const k = Math.min(1, max / Math.max(photo.width, photo.height));
   const all = blank(photo.width * k, photo.height * k);
   const ctx = all.getContext('2d', { willReadFrequently: true })!;
@@ -233,21 +238,16 @@ export function hang(photo: ImageBitmap, item: ClothingItem, max = 540): Hung {
     // Every body is about as wide, so a coat comes out longer than a T-shirt.
     const k = Math.min((item.category === 'outerwear' ? 62 : 58) / shape.half, TALLEST / h, 236 / w);
     const side = sideOfTop(front, shape);
-    return { front, side: side.canvas, h: h * k, w: w * k, sideW: side.canvas.width * k, neck: shape.cx / w, sideNeck: side.neck, by: 'hanger' };
+    const opening = openingOf(item, w, h);
+    const neck = opening ? (opening[0][0] + opening[24][0]) / 2 : shape.cx / w;
+    // The hanger lies between the back of the collar and its front edge.
+    const { data } = read(front);
+    let back = 0;
+    while (back < h * 0.3 && data[(back * w + Math.round(neck * w)) * 4 + 3] < 120) back++;
+    const peak = opening && back / h + (Math.max(...opening.map(([, y]) => y)) - back / h) * 0.4;
+    return { front, side: side.canvas, h: h * k, w: w * k, sideW: side.canvas.width * k, neck, sideNeck: side.neck, by: 'hanger', opening, peak, covered: !opening };
   }
-  if (item.category === 'bottom' || item.category === 'dress') {
-    const side = sideOfLeg(front);
-    const k = Math.min(TALLEST / h, 150 / w);
-    return { front, side: side.canvas, h: h * k, w: w * k, sideW: side.canvas.width * k, neck: 0.5, sideNeck: side.neck, by: item.category === 'dress' ? 'hanger' : 'clips' };
-  }
-  const k = Math.min(190 / h, 170 / w);
-  const { data } = read(front);
-  /** Highest cloth between two columns. */
-  const peak = (from: number, to: number): [number, number] => {
-    for (let y = 0; y < h; y++) for (let x = Math.floor(from * w); x < to * w; x++) if (data[(y * w + x) * 4 + 3] > 140) return [x / w, Math.min(1, (y + h * 0.02) / h)];
-    return [0.5, 0];
-  };
-  const ties = w > h * 0.9 ? [peak(0.18, 0.4), peak(0.6, 0.82)] : [peak(0, 1)];
-  const neck = ties.reduce((sum, [x]) => sum + x, 0) / ties.length;
-  return { front, h: h * k, w: w * k, sideW: w * k * 0.45, neck, sideNeck: neck, by: 'string', ties };
+  const side = sideOfLeg(front);
+  const k = Math.min(TALLEST / h, 150 / w);
+  return { front, side: side.canvas, h: h * k, w: w * k, sideW: side.canvas.width * k, neck: 0.5, sideNeck: side.neck, by: item.category === 'dress' ? 'hanger' : 'clips' };
 }

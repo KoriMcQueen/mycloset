@@ -11,6 +11,7 @@ import { CATEGORIES, SEASONS, STYLES, type ClothingItem, type ColorName } from '
 import { DayLook } from '../ui/DayLook';
 import { Globe } from '../ui/Globe';
 import { Rail } from '../ui/Rail';
+import { ShoeShelf } from '../ui/ShoeShelf';
 import { Title } from '../ui/Title';
 import { useAddMenu } from '../ui/AddMenu';
 import { readImportFile } from '../ui/Import';
@@ -141,7 +142,7 @@ export function Closet({ visible }: { visible: boolean }) {
             ))}
           </div>
           </div>
-          {shown.length && view === 'rail' ? <Rail items={shown} onOpen={(id) => go(`item-${id}`)} /> : shown.length && view === 'globe' ? <Globe items={shown} onOpen={(id) => go(`item-${id}`)} /> : shown.length ? (
+          {shown.length && view === 'rail' ? <Wardrobe items={shown} titles={!f.category} /> : shown.length && view === 'globe' ? <Globe items={shown} onOpen={(id) => go(`item-${id}`)} /> : shown.length ? (
             <ul className="mt-3 grid grid-cols-2 gap-x-2 gap-y-6 px-2 sm:grid-cols-3 md:grid-cols-4">
               <AnimatePresence initial={false} mode="popLayout">
                 {inOrder.map((i) => <Tile key={i.id} item={i} moveKey={moveKey} lifted={drag?.id === i.id} onPointerDown={onPointerDown(i.id)} onOpen={(img) => { if (wasDrag()) return; leaveFrom(img, i.id); go(`item-${i.id}`); }} />)}
@@ -163,6 +164,30 @@ export function Closet({ visible }: { visible: boolean }) {
       )}
       {sheet && <FilterSheet items={items} count={shown.length} onClose={() => setSheet(false)} />}
     </main>
+  );
+}
+
+/** Clothes hang, shoes stand under them, and everything else lies in the usual tiles. */
+function Wardrobe({ items, titles }: { items: ClothingItem[]; titles: boolean }) {
+  const of = (...c: ClothingItem['category'][]) => items.filter((i) => c.includes(i.category));
+  const [hanging, shoes] = [of('top', 'bottom', 'dress', 'outerwear'), of('shoes')];
+  const open = (id: string) => go(`item-${id}`);
+  return (
+    <div className="mt-4">
+      {hanging.length > 0 && <Rail items={hanging} onOpen={open} />}
+      {shoes.length > 0 && <ShoeShelf items={shoes} title={titles} onOpen={open} />}
+      {(['bag', 'accessory'] as const).map((c) => {
+        const list = of(c);
+        return list.length > 0 && (
+          <section key={c} aria-label={term(c)} className="pt-7">
+            {titles && <h2 className="px-5 pb-4 font-display text-2xl">{term(c)}</h2>}
+            <ul className="grid grid-cols-2 gap-x-2 gap-y-6 px-2 sm:grid-cols-3 md:grid-cols-4">
+              {list.map((i) => <Tile key={i.id} item={i} moveKey="" lifted={false} onPointerDown={() => undefined} onOpen={(img) => { leaveFrom(img, i.id); open(i.id); }} />)}
+            </ul>
+          </section>
+        );
+      })}
+    </div>
   );
 }
 

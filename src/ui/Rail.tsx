@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { db, unpackImage } from '../db';
 import { itemTitle, t, term } from '../i18n';
-import { hang, type Hung } from '../look/hang';
+import { hang, trimmed, type Hung } from '../look/hang';
 import type { ClothingItem } from '../types';
 import { Button, IconButton } from './parts';
 
@@ -157,7 +157,7 @@ export function Rail({ items, onOpen }: { items: ClothingItem[]; onOpen: (id: st
       const r = 6.5;
       const flat = mix(1, 0.3, open);
       ctx.beginPath();
-      ctx.moveTo(0, 0);
+      ctx.moveTo(0, h.by === 'clips' ? 0 : 9);
       ctx.lineTo(0, -15);
       ctx.bezierCurveTo(0, -20, r * flat, -20, r * flat, -28);
       ctx.bezierCurveTo(r * flat, -38, -r * flat, -38, -r * flat, -29);
@@ -165,7 +165,6 @@ export function Rail({ items, onOpen }: { items: ClothingItem[]; onOpen: (id: st
       ctx.strokeStyle = 'rgb(255 255 255 / 0.55)';
       ctx.lineWidth = 0.7;
       ctx.stroke();
-      if (h.by === 'string') return;
       const wide = (h.by === 'clips' ? h.w * 0.4 : 36) * mix(0.1, 1, across);
       if (h.by === 'clips') {
         ctx.fillStyle = '#77797e';
@@ -174,16 +173,72 @@ export function Rail({ items, onOpen }: { items: ClothingItem[]; onOpen: (id: st
         for (const side of [-1, 1]) ctx.fillRect(side * wide - 3.5, -4, 7, 13);
         return;
       }
-      const wood = ctx.createLinearGradient(0, -4, 0, 16);
-      wood.addColorStop(0, '#8a5a3c');
+      // Tops hide it inside, and side-on only the hook is seen.
+      if (h.opening || h.covered || !across) return;
+      wooden(0, wide);
+    };
+    const wooden = (y: number, wide: number) => {
+      const wood = ctx.createLinearGradient(0, y - 4, 0, y + 14);
+      wood.addColorStop(0, '#a06c49');
+      wood.addColorStop(0.3, '#7c4e32');
       wood.addColorStop(1, '#4a2a1a');
       ctx.strokeStyle = wood;
       ctx.lineWidth = 7;
       ctx.beginPath();
-      ctx.moveTo(-wide, 22);
-      ctx.quadraticCurveTo(-wide * 0.3, 0, 0, 0);
-      ctx.quadraticCurveTo(wide * 0.3, 0, wide, 22);
+      ctx.moveTo(-wide, y + wide * 0.42);
+      ctx.quadraticCurveTo(-wide * 0.3, y, 0, y);
+      ctx.quadraticCurveTo(wide * 0.3, y, wide, y + wide * 0.42);
       ctx.stroke();
+    };
+    /** The part of the hanger inside a top: before the back of the collar, behind its front edge. */
+    const inside = (h: Hung, x: number, y: number, w: number, tall: number) => {
+      if (!h.opening) return;
+      const edge = h.opening.map(([px, py]) => [x + px * w, y + py * tall]);
+      const peak = y + (h.peak ?? 0) * tall;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(edge[0][0], -60);
+      for (const [px, py] of edge) ctx.lineTo(px, py);
+      ctx.lineTo(edge[edge.length - 1][0], -60);
+      ctx.clip();
+      const squeeze = w / h.w;
+      // It darkens the cloth behind it.
+      ctx.save();
+      ctx.globalAlpha *= 0.22;
+      ctx.translate(1.5, 4);
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 9;
+      ctx.beginPath();
+      ctx.moveTo(-60 * squeeze, peak + 25);
+      ctx.quadraticCurveTo(-18 * squeeze, peak, 0, peak);
+      ctx.quadraticCurveTo(18 * squeeze, peak, 60 * squeeze, peak + 25);
+      ctx.stroke();
+      ctx.restore();
+      ctx.lineCap = 'butt';
+      ctx.strokeStyle = '#6d6f74';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(0, -1);
+      ctx.lineTo(0, peak);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgb(255 255 255 / 0.55)';
+      ctx.lineWidth = 0.7;
+      ctx.stroke();
+      wooden(peak, 60 * squeeze);
+      // The front edge throws a little shade on it.
+      ctx.beginPath();
+      ctx.rect(edge[0][0], peak - 4, w, 60);
+      ctx.clip();
+      ctx.globalAlpha *= 0.16;
+      ctx.strokeStyle = '#000';
+      ctx.lineJoin = 'round';
+      for (const wide of [7, 4, 2]) {
+        ctx.lineWidth = wide;
+        ctx.beginPath();
+        for (const [px, py] of edge) ctx.lineTo(px, py);
+        ctx.stroke();
+      }
+      ctx.restore();
     };
     const tag = (x: number, y: number) => {
       ctx.save();
@@ -212,12 +267,10 @@ export function Rail({ items, onOpen }: { items: ClothingItem[]; onOpen: (id: st
       const first = born.get(key) ?? now;
       born.set(key, first);
       ctx.globalAlpha *= still ? 1 : smooth(0, 260, now - first + 16);
-      const top = h.by === 'clips' ? 1 : h.by === 'string' ? 16 : 3;
+      const top = h.by === 'clips' ? 1 : 3;
       const angle = (open * Math.PI) / 2;
       let [img, w, neck, tilt, dark] = [h.front, h.w, h.neck, 0, 0];
-      if (!h.side) {
-        w = mix(h.sideW, h.w, open);
-      } else if (open < 0.42) {
+      if (open < 0.42) {
         img = h.side; w = h.sideW * Math.max(0.24, Math.cos(angle * 1.9)); neck = h.sideNeck; tilt = -0.09 * Math.sin(angle * 2); dark = 0.3 * Math.sin(angle * 1.6);
       } else {
         w = h.w * mix(0.12, 1, Math.max(0, Math.sin(((open - 0.42) / 0.58) * (Math.PI / 2)))); tilt = 0.11 * Math.cos(angle); dark = 0.3 * Math.cos(angle);
@@ -225,7 +278,7 @@ export function Rail({ items, onOpen }: { items: ClothingItem[]; onOpen: (id: st
       // The hanger turns with the cloth, so it never sticks out past it.
       const across = img === h.front ? w / h.w : 0;
       hanger(h, open, across);
-      const tall = h.side ? (img.height / h.front.height) * h.h : w * (h.h / h.w);
+      const tall = (img.height / h.front.height) * h.h;
       const x = -w * neck;
       const cast = shadowOf(img);
       ctx.save();
@@ -233,13 +286,6 @@ export function Rail({ items, onOpen }: { items: ClothingItem[]; onOpen: (id: st
       const [px, py] = [(w * 3) / (cast.width - 6), (tall * 3) / (cast.height - 6)];
       ctx.drawImage(cast, x - px + 9, top - py + 9, w + px * 2, tall + py * 2);
       ctx.restore();
-      if (h.by === 'string') {
-        ctx.strokeStyle = 'rgb(40 38 36 / 0.7)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        for (const [tx, ty] of h.ties ?? []) { ctx.moveTo(0, 0); ctx.lineTo(x + tx * w, top + ty * tall); }
-        ctx.stroke();
-      }
       const best = near > 0.02 && n === facing && sharp?.key === key ? sharp.canvas : undefined;
       turned(img === h.front && best ? best : img, x, top, w, tall, tilt);
       if (dark > 0.02) {
@@ -249,6 +295,7 @@ export function Rail({ items, onOpen }: { items: ClothingItem[]; onOpen: (id: st
         turned(blackOf(img), x, top, w, tall, tilt);
         ctx.restore();
       }
+      if (img === h.front) inside(h, x, top, w, tall);
       if (h.by === 'clips') {
         ctx.fillStyle = '#3c3d41';
         const wide = h.w * 0.4 * mix(0.1, 1, across);
@@ -320,7 +367,7 @@ export function Rail({ items, onOpen }: { items: ClothingItem[]; onOpen: (id: st
       if (sharp?.key === key) return;
       const photo = await photoOf(item.imageId ?? item.thumbId).catch(() => undefined);
       if (!photo || gone) return;
-      sharp = { key, canvas: hang(photo, { ...item, category: 'bag' }, 1300).front };
+      sharp = { key, canvas: trimmed(photo, 1300) };
       photo.close();
       wake();
     };
@@ -423,7 +470,7 @@ export function Rail({ items, onOpen }: { items: ClothingItem[]; onOpen: (id: st
   const name = item.brand ?? itemTitle(item);
   const about = [item.brand && itemTitle(item), item.colors[0] && term(item.colors[0].name)].filter(Boolean).join(', ');
   return (
-    <div ref={box} className="relative mt-4 overflow-hidden bg-tile text-on-tile">
+    <div ref={box} className="relative overflow-hidden bg-tile text-on-tile">
       <canvas ref={ref} aria-hidden className="block h-[62dvh] max-h-[680px] min-h-[420px] w-full cursor-grab touch-pan-y select-none active:cursor-grabbing" />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center gap-3 px-5 pb-5 text-center">
         <AnimatePresence mode="wait" initial={false}>
