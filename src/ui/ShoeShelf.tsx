@@ -4,11 +4,13 @@ import { db, unpackImage } from '../db';
 import { itemTitle, t, term } from '../i18n';
 import { trimmed } from '../look/hang';
 import type { ClothingItem } from '../types';
+import { useHint } from './useHint';
 
 /** Shoes on a shelf under the rail. One stands in front, and a swipe brings the next. */
 export function ShoeShelf({ items, title, onOpen }: { items: ClothingItem[]; title: boolean; onOpen: (id: string) => void }) {
   const row = useRef<HTMLDivElement>(null);
   const [front, setFront] = useState(0);
+  const hint = useHint('shelf');
   const ids = items.map((i) => i.id).join();
 
   useEffect(() => {
@@ -32,6 +34,7 @@ export function ShoeShelf({ items, title, onOpen }: { items: ClothingItem[]; tit
         shoe.style.opacity = String(1 - far * 0.35);
       });
       setFront(near);
+      if (near) hint.did('moved');
     };
     const wake = () => { frame ||= requestAnimationFrame(place); };
     el.scrollLeft = 0;
@@ -53,8 +56,8 @@ export function ShoeShelf({ items, title, onOpen }: { items: ClothingItem[]; tit
         <div ref={row} className="scroller relative snap-x snap-mandatory px-[17%]">
           {items.map((i, n) => (
             <button key={i.id} type="button" aria-label={[i.brand, itemTitle(i)].filter(Boolean).join(' ')}
-              onClick={(e) => { if (n === front) onOpen(i.id); else e.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); }}
-              className="flex h-56 w-full shrink-0 snap-center snap-always items-end justify-center pb-4 -outline-offset-4">
+              onClick={(e) => { if (n === front) { hint.did('opened'); onOpen(i.id); } else e.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); }}
+              className="flex h-44 w-full shrink-0 snap-center snap-always items-end justify-center pb-4 -outline-offset-4">
               <Shoe item={i} on={Math.abs(n - front) < 4} />
             </button>
           ))}
@@ -67,7 +70,7 @@ export function ShoeShelf({ items, title, onOpen }: { items: ClothingItem[]; tit
             <p className="text-sm opacity-70">{[item.brand && itemTitle(item), item.colors[0] && term(item.colors[0].name)].filter(Boolean).join(', ')}</p>
           </motion.div>
         </AnimatePresence>
-        <p className="pt-3 text-sm opacity-70">{t('shelf_hint')}</p>
+        {hint.show && <p className="pt-3 text-sm opacity-70">{t('shelf_hint')}</p>}
       </div>
     </section>
   );
@@ -97,11 +100,11 @@ function Shoe({ item, on }: { item: ClothingItem; on: boolean }) {
     return () => { gone = true; };
   }, [on, id]);
   // A tall photo would tower over a flat one, so the width follows the shape.
-  const width = Math.min(100, 74 * Math.sqrt(shape ?? 1.7));
+  const width = Math.min(82, 58 * Math.sqrt(shape ?? 1.7));
   return (
     <span className="relative block origin-bottom will-change-transform" style={{ width: `${width}%` }}>
       <span aria-hidden className="absolute inset-x-[4%] -bottom-1.5 h-4 rounded-[50%] bg-black/45 blur-[6px]" />
-      <canvas ref={ref} className={`relative block max-h-48 w-full object-contain object-bottom transition-opacity duration-300 ${shape ? '' : 'opacity-0'}`} />
+      <canvas ref={ref} className={`relative block max-h-38 w-full object-contain object-bottom transition-opacity duration-300 ${shape ? '' : 'opacity-0'}`} />
     </span>
   );
 }

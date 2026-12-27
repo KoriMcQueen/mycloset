@@ -6,6 +6,7 @@ import { itemTitle, t, term } from '../i18n';
 import { hang, trimmed, type Hung } from '../look/hang';
 import type { ClothingItem } from '../types';
 import { Button, IconButton } from './parts';
+import { useHint } from './useHint';
 
 /** Prepared garments, newest use last. They are costly to make, so they outlive the view. */
 const hung = new Map<string, Hung>();
@@ -45,11 +46,12 @@ export function Rail({ items, onOpen }: { items: ClothingItem[]; onOpen: (id: st
   const box = useRef<HTMLDivElement>(null);
   const [front, setFront] = useState(() => Math.min(2, Math.floor((items.length - 1) / 2)));
   const [close, setClose] = useState(false);
+  const hint = useHint('rail');
   const zoom = useRef(false);
   const wakeUp = useRef(() => {});
   const place = useRef<string>(undefined);
   const wears = items.map(keyOf).join();
-  const show = (on: boolean) => { zoom.current = on; setClose(on); wakeUp.current(); };
+  const show = (on: boolean) => { if (on) hint.did('opened'); zoom.current = on; setClose(on); wakeUp.current(); };
 
   useEffect(() => { box.current!.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, []);
   useEffect(() => {
@@ -93,7 +95,7 @@ export function Rail({ items, onOpen }: { items: ClothingItem[]; onOpen: (id: st
     place.current = items[facing]?.id;
     turn[facing] = 1;
 
-    const face = (n: number) => { if (n === facing) return; facing = n; place.current = items[n].id; setFront(n); };
+    const face = (n: number) => { if (n === facing) return; facing = n; place.current = items[n].id; setFront(n); hint.did('moved'); };
     /** Space for one garment on the rail, by how far it has turned. */
     const room = (n: number) => {
       const h = hung.get(keyOf(items[n]));
@@ -479,7 +481,7 @@ export function Rail({ items, onOpen }: { items: ClothingItem[]; onOpen: (id: st
             <p className="text-sm opacity-70">{about}</p>
           </motion.div>
         </AnimatePresence>
-        {close ? <Button className="pointer-events-auto" onClick={() => onOpen(item.id)}>{t('details')}</Button> : <p className="flex min-h-12 items-center text-sm opacity-70">{t('rail_hint')}</p>}
+        {close ? <Button className="pointer-events-auto" onClick={() => onOpen(item.id)}>{t('details')}</Button> : <p aria-hidden={!hint.show} className={`flex min-h-12 items-center text-sm transition-opacity duration-500 ${hint.show ? 'opacity-70' : 'opacity-0'}`}>{t('rail_hint')}</p>}
       </div>
       {close && <IconButton label={t('close')} onClick={() => show(false)} className="absolute! end-2 top-2"><X size={22} /></IconButton>}
       {/* The same items for screen readers and keyboards. */}
