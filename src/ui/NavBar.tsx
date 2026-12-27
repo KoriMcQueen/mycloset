@@ -96,6 +96,8 @@ export function NavBar({ active }: { active?: Tab }) {
     <nav className="fixed inset-x-0 bottom-0 z-20">
       <div ref={bar} className="relative mx-auto max-w-xl pb-[env(safe-area-inset-bottom)]" style={{ paddingTop: TOP }}>
         <svg aria-hidden className="absolute inset-0 size-full overflow-hidden text-card drop-shadow-[0_-2px_8px_rgb(22_24_29/0.1)]"><path ref={path} fill="currentColor" /></svg>
+        {/* iPhones can leave a gap under the bar while the page settles. This keeps it closed. */}
+        <span aria-hidden className="absolute inset-x-0 top-[calc(100%-1px)] h-28 bg-card" />
         <motion.div aria-hidden style={{ x: beadX, y, opacity: shown }} onPointerDown={drag}
           className="absolute left-0 top-0 z-10 grid size-11 cursor-grab touch-none place-items-center rounded-full bg-ink text-on-ink shadow-md active:cursor-grabbing">
           <AnimatePresence mode="popLayout" initial={false}>

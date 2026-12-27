@@ -148,11 +148,14 @@ export function Toast() {
     <div role="status" className="pointer-events-none fixed inset-x-4 bottom-[calc(var(--toast,80px)+env(safe-area-inset-bottom))] z-40 flex justify-center">
       <AnimatePresence mode="popLayout">
         {text && (
-          <motion.div key={n} initial={{ opacity: 0, y: 24, scale: 0.94 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.94 }} transition={SPRING}
-            className="pointer-events-auto flex items-center rounded bg-ink ps-4 text-on-ink shadow-lg">
-            <p className="py-3 pe-4">{text}</p>
+          <motion.div key={n} initial={{ opacity: 0, y: 24, scale: 0.94 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 72, transition: { duration: 0.2, ease: 'easeIn' } }} transition={SPRING}
+            // A swipe down sends it away. A short one springs back.
+            drag="y" dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0.08, bottom: 0.9 }}
+            onDragEnd={(_, { offset, velocity }) => { if (offset.y > 28 || velocity.y > 250) hide(); }}
+            className="pointer-events-auto flex touch-none items-center rounded-full bg-ink ps-6 text-on-ink shadow-lg">
+            <p className="py-3 pe-6">{text}</p>
             {undo && (
-              <button type="button" onClick={() => { undo(); hide(); }} className="flex min-h-12 items-center gap-2 pe-4 font-semibold">
+              <button type="button" onClick={() => { undo(); hide(); }} className="flex min-h-12 items-center gap-2 pe-6 font-semibold">
                 <svg viewBox="0 0 20 20" className="size-5 -rotate-90" aria-hidden>
                   <circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" strokeOpacity=".3" strokeWidth="2" />
                   <motion.circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" strokeWidth="2" initial={{ pathLength: 1 }} animate={{ pathLength: 0 }} transition={{ duration: UNDO_TIME / 1000, ease: 'linear' }} />
