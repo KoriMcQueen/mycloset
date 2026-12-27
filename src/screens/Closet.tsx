@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Globe as GlobeIcon, LayoutGrid, Search, Settings2, SlidersHorizontal, X } from 'lucide-react';
+import { Globe as GlobeIcon, Search, Settings2, Shirt, SlidersHorizontal, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import { create } from 'zustand';
@@ -10,6 +10,7 @@ import { go } from '../nav';
 import { CATEGORIES, SEASONS, STYLES, type ClothingItem, type ColorName } from '../types';
 import { DayLook } from '../ui/DayLook';
 import { Globe } from '../ui/Globe';
+import { Rail } from '../ui/Rail';
 import { Title } from '../ui/Title';
 import { useAddMenu } from '../ui/AddMenu';
 import { readImportFile } from '../ui/Import';
@@ -28,7 +29,7 @@ export function Closet({ visible }: { visible: boolean }) {
   const all = useLiveQuery(() => db.items.toArray());
   const { f, set } = useFilters();
   const [sheet, setSheet] = useState(false);
-  const [globe, setGlobe] = useState(false);
+  const [view, setView] = useState<'grid' | 'rail' | 'globe'>('grid');
   const [shelf, setShelf] = useState<'owned' | 'wishlist'>('owned');
   const items = useMemo(() => all?.filter((i) => !i.deletedAt && !i.draft && i.ownership === shelf) ?? [], [all, shelf]);
   const wishes = all?.some((i) => !i.deletedAt && !i.draft && i.ownership === 'wishlist') ?? false;
@@ -129,11 +130,15 @@ export function Closet({ visible }: { visible: boolean }) {
               </button>
             ))}
           </div>
-          <IconButton label={t(globe ? 'view_grid' : 'view_globe')} aria-pressed={globe} onClick={() => setGlobe(!globe)} className="me-3 mt-3">
-            {globe ? <LayoutGrid size={21} /> : <GlobeIcon size={21} />}
-          </IconButton>
+          <div className="ms-2 me-2 mt-3 flex">
+            {([['rail', Shirt], ['globe', GlobeIcon]] as const).map(([v, Icon]) => (
+              <IconButton key={v} label={t(`view_${v}`)} aria-pressed={view === v} onClick={() => setView(view === v ? 'grid' : v)} className={view === v ? 'bg-ink text-on-ink' : ''}>
+                <Icon size={21} />
+              </IconButton>
+            ))}
           </div>
-          {shown.length && globe ? <Globe items={shown} onOpen={(id) => go(`item-${id}`)} /> : shown.length ? (
+          </div>
+          {shown.length && view === 'rail' ? <Rail items={shown} onOpen={(id) => go(`item-${id}`)} /> : shown.length && view === 'globe' ? <Globe items={shown} onOpen={(id) => go(`item-${id}`)} /> : shown.length ? (
             <ul className="mt-3 grid grid-cols-2 gap-x-2 gap-y-6 px-2 sm:grid-cols-3 md:grid-cols-4">
               <AnimatePresence initial={false} mode="popLayout">
                 {inOrder.map((i) => <Tile key={i.id} item={i} moveKey={moveKey} lifted={drag?.id === i.id} onPointerDown={onPointerDown(i.id)} onOpen={(img) => { if (wasDrag()) return; leaveFrom(img, i.id); go(`item-${i.id}`); }} />)}
