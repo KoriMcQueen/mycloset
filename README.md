@@ -1,4 +1,4 @@
-# MyCloset
+# Kolav
 
 A phone-first closet app. Everything is stored in the browser (IndexedDB); there is no server.
 

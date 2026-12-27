@@ -67,8 +67,11 @@ export function App() {
   useEffect(() => {
     if (!started) return;
     const splash = document.getElementById('splash');
-    const timer = setTimeout(() => { splash?.classList.add('done'); setTimeout(() => splash?.remove(), 400); }, 250);
-    return () => clearTimeout(timer);
+    if (!splash) return;
+    const leave = () => { splash.classList.add('done'); setTimeout(() => splash.remove(), 400); };
+    splash.onclick = leave;
+    const playing = splash.getAnimations({ subtree: true }).map((a) => a.finished);
+    void Promise.allSettled([new Promise((r) => setTimeout(r, 250)), ...playing]).then(leave);
   }, [started]);
   if (installing) return <Install onSkip={() => setBrowsing(true)} />;
   if (!lang) return null;

@@ -2,12 +2,12 @@
 <html lang="en" dir="ltr">
   <head>
     <meta charset="utf-8" />
-    <title>MyCloset</title>
+    <title>Kolav</title>
     <meta name="claude:search" content="A phone-first digital closet. Browse clothes as cut-out photos on a soft gray grid, filter by category, colour, season, style and availability, add photos and edit each item's details. Similar to wardrobe and outfit planning apps." />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#5c1524" />
+    <meta name="theme-color" content="#eef0f3" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="MyCloset" />
+    <meta name="apple-mobile-web-app-title" content="Kolav" />
     <link rel="apple-touch-icon" href="./icon-180.png" />
     <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="./splash/750x1334.png" />
     <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="./splash/828x1792.png" />
@@ -22,16 +22,31 @@
     <link rel="apple-touch-startup-image" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./splash/1260x2736.png" />
     <link rel="icon" href="./icon-192.png" />
     <style>
-      /* Matches the launch image, so opening goes from one to the other without a jump. */
-      #splash { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: #5c1524; transition: opacity 0.35s ease-out; }
+      /* A hanger sways on its rail, then rail and hanger turn into the K of the name. The launch image is its first frame.
+         Each part is a layer of its own, so it stays smooth while the app starts. */
+      #splash { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: #eef0f3; transition: opacity 0.35s ease-out; }
       #splash.done { opacity: 0; pointer-events: none; }
-      #splash svg { width: 200px; overflow: visible; }
-      #splash g { transform-origin: 0 -78px; }
-      #splash.done g { transform: rotate(9deg); transition: transform 0.35s ease-in; }
+      #splash > div { position: relative; width: min(76vw, 360px); aspect-ratio: 398 / 176; }
+      #splash .k, #splash svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; will-change: transform; }
+      #splash .k { transform-origin: 17.085% 50%; animation: k 0.7s 1.15s cubic-bezier(0.6, 0, 0.2, 1) both; }
+      #splash .s { transform-origin: 6.533% 50%; animation: s 1.2s ease-in-out both; }
+      #splash .l { animation: l 0.45s 1.65s ease-out both; }
+      /* Keeps the finished name on screen for a moment. */
+      #splash > div { animation: hold 2.65s both; }
+      @keyframes k { from { transform: translateX(32.915%) rotate(90deg); } }
+      @keyframes s { 0%, 100% { transform: none; } 20% { transform: rotate(9deg); } 45% { transform: rotate(-7deg); } 68% { transform: rotate(4deg); } 86% { transform: rotate(-2deg); } }
+      @keyframes l { from { opacity: 0; transform: translateX(-3%); } }
+      @keyframes hold { from { visibility: visible; } }
+      .quick #splash * { animation: none; }
+      @media (prefers-reduced-motion: reduce) { #splash .k, #splash .s, #splash .l { animation: none; } }
     </style>
   </head>
   <body>
-    <div id="splash" aria-hidden="true"><svg viewBox="-278 -278 556 556"><g><g fill="none" stroke="#f5efdb" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"><path d="M-46 -78a34 34 0 1 1 46 32q0 20 0 30"/><path d="M0 -16L148 74a19 19 0 0 1 -10 35H-138a19 19 0 0 1 -10 -35Z"/></g></g></svg></div>
+    <script>
+      // Only a real opening plays it, not a reload.
+      try { if (sessionStorage.opened) document.documentElement.className = 'quick'; sessionStorage.opened = 1; } catch {}
+    </script>
+    <div id="splash" aria-hidden="true"><div><div class="k"><svg class="s" viewBox="-26 -164 398 176"><g transform="translate(37.0 -76.0) rotate(-90)"><path d="M0 -45A20 20 0 0 0 -20 -25C-20 -20 -19 -17 -17 -15" fill="none" stroke="#868a92" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g></svg><svg viewBox="-26 -164 398 176"><path d="M0 0V-152" fill="none" stroke="#5a1624" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M-2.2 -5V-147" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity=".28"/></svg><svg class="s" viewBox="-26 -164 398 176"><g transform="translate(37.0 -76.0) rotate(-90)"><path d="M0 2V-3C0 -13 20 -10 20 -25A20 20 0 0 0 0 -45" fill="none" stroke="#868a92" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.6 -24A18.6 18.6 0 0 0 2 -43.6" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".6"/><path d="M0.00 -0.50L1.12 -0.29L2.22 -0.05L3.31 0.23L4.39 0.54L5.46 0.88L6.52 1.25L7.57 1.65L8.62 2.07L9.65 2.52L10.69 2.98L11.72 3.47L12.75 3.98L13.78 4.50L14.81 5.04L15.83 5.61L16.87 6.18L17.90 6.78L18.93 7.39L19.97 8.01L21.02 8.65L22.07 9.31L23.12 9.97L24.18 10.65L25.25 11.35L26.32 12.05L27.40 12.77L28.48 13.51L29.57 14.25L30.67 15.01L31.77 15.77L32.88 16.55L34.00 17.34L35.13 18.15L36.26 18.96L37.40 19.78L38.54 20.62L39.69 21.46L40.85 22.32L42.01 23.19L43.18 24.07L44.36 24.96L45.54 25.86L46.72 26.77L47.91 27.69L49.11 28.62L50.31 29.56L51.51 30.52L52.72 31.48L53.92 32.46L55.13 33.45L56.35 34.44L57.56 35.45L58.77 36.47L59.99 37.51L61.20 38.55L62.41 39.61L63.63 40.67L64.84 41.75L66.04 42.85L67.25 43.95L68.45 45.06L69.64 46.19L70.83 47.33L72.02 48.49L73.19 49.65L74.36 50.83L75.47 52.07L76.46 53.39L77.45 54.72L78.42 56.06L78.99 56.97L79.47 57.94L79.84 58.95L80.10 60.00L80.26 61.06L80.30 62.14L80.23 63.22L80.04 64.28L79.75 65.32L79.35 66.32L78.85 67.27L78.25 68.17L77.56 69.00L76.79 69.75L75.94 70.42L75.03 70.99L74.06 71.47L73.05 71.84L72.00 72.10L70.94 72.26L69.86 72.30L68.78 72.23L67.72 72.04L66.68 71.75L65.68 71.35L64.73 70.85L63.83 70.25L63.00 69.56L62.25 68.79L61.58 67.94L60.74 66.74L59.89 65.54L59.02 64.36L58.25 63.10L57.52 61.80L56.78 60.52L56.03 59.23L55.26 57.96L54.48 56.70L53.68 55.44L52.88 54.19L52.06 52.95L51.23 51.73L50.39 50.51L49.54 49.31L48.68 48.12L47.80 46.95L46.91 45.79L46.02 44.64L45.11 43.51L44.19 42.40L43.27 41.30L42.33 40.22L41.39 39.16L40.43 38.12L39.47 37.10L38.50 36.10L37.52 35.12L36.53 34.16L35.54 33.22L34.55 32.31L33.54 31.42L32.53 30.55L31.52 29.71L30.50 28.90L29.48 28.11L28.46 27.34L27.44 26.60L26.41 25.89L25.39 25.20L24.36 24.55L23.34 23.92L22.32 23.32L21.30 22.75L20.28 22.21L19.27 21.70L18.27 21.21L17.27 20.76L16.29 20.34L15.31 19.95L14.34 19.59L13.38 19.26L12.44 18.97L11.51 18.70L10.60 18.47L9.70 18.27L8.82 18.09L7.97 17.95L7.13 17.84L6.32 17.77L5.54 17.72L4.79 17.70L4.06 17.71L3.37 17.75L2.71 17.82L2.08 17.91L1.50 18.02L0.96 18.16L0.46 18.32L0.00 18.50L-0.00 18.50L-0.46 18.32L-0.96 18.16L-1.50 18.02L-2.08 17.91L-2.71 17.82L-3.37 17.75L-4.06 17.71L-4.79 17.70L-5.54 17.72L-6.32 17.77L-7.13 17.84L-7.97 17.95L-8.82 18.09L-9.70 18.27L-10.60 18.47L-11.51 18.70L-12.44 18.97L-13.38 19.26L-14.34 19.59L-15.31 19.95L-16.29 20.34L-17.27 20.76L-18.27 21.21L-19.27 21.70L-20.28 22.21L-21.30 22.75L-22.32 23.32L-23.34 23.92L-24.36 24.55L-25.39 25.20L-26.41 25.89L-27.44 26.60L-28.46 27.34L-29.48 28.11L-30.50 28.90L-31.52 29.71L-32.53 30.55L-33.54 31.42L-34.55 32.31L-35.54 33.22L-36.53 34.16L-37.52 35.12L-38.50 36.10L-39.47 37.10L-40.43 38.12L-41.39 39.16L-42.33 40.22L-43.27 41.30L-44.19 42.40L-45.11 43.51L-46.02 44.64L-46.91 45.79L-47.80 46.95L-48.68 48.12L-49.54 49.31L-50.39 50.51L-51.23 51.73L-52.06 52.95L-52.88 54.19L-53.68 55.44L-54.48 56.70L-55.26 57.96L-56.03 59.23L-56.78 60.52L-57.52 61.80L-58.25 63.10L-59.02 64.36L-59.89 65.54L-60.74 66.74L-61.58 67.94L-62.25 68.79L-63.00 69.56L-63.83 70.25L-64.73 70.85L-65.68 71.35L-66.68 71.75L-67.72 72.04L-68.78 72.23L-69.86 72.30L-70.94 72.26L-72.00 72.10L-73.05 71.84L-74.06 71.47L-75.03 70.99L-75.94 70.42L-76.79 69.75L-77.56 69.00L-78.25 68.17L-78.85 67.27L-79.35 66.32L-79.75 65.32L-80.04 64.28L-80.23 63.22L-80.30 62.14L-80.26 61.06L-80.10 60.00L-79.84 58.95L-79.47 57.94L-78.99 56.97L-78.42 56.06L-77.45 54.72L-76.46 53.39L-75.47 52.07L-74.36 50.83L-73.19 49.65L-72.02 48.49L-70.83 47.33L-69.64 46.19L-68.45 45.06L-67.25 43.95L-66.04 42.85L-64.84 41.75L-63.63 40.67L-62.41 39.61L-61.20 38.55L-59.99 37.51L-58.77 36.47L-57.56 35.45L-56.35 34.44L-55.13 33.45L-53.92 32.46L-52.72 31.48L-51.51 30.52L-50.31 29.56L-49.11 28.62L-47.91 27.69L-46.72 26.77L-45.54 25.86L-44.36 24.96L-43.18 24.07L-42.01 23.19L-40.85 22.32L-39.69 21.46L-38.54 20.62L-37.40 19.78L-36.26 18.96L-35.13 18.15L-34.00 17.34L-32.88 16.55L-31.77 15.77L-30.67 15.01L-29.57 14.25L-28.48 13.51L-27.40 12.77L-26.32 12.05L-25.25 11.35L-24.18 10.65L-23.12 9.97L-22.07 9.31L-21.02 8.65L-19.97 8.01L-18.93 7.39L-17.90 6.78L-16.87 6.18L-15.83 5.61L-14.81 5.04L-13.78 4.50L-12.75 3.98L-11.72 3.47L-10.69 2.98L-9.65 2.52L-8.62 2.07L-7.57 1.65L-6.52 1.25L-5.46 0.88L-4.39 0.54L-3.31 0.23L-2.22 -0.05L-1.12 -0.29L-0.00 -0.50Z" fill="#b06f3f"/><path d="M7.9 7.9L10.7 8.8L13.6 9.8L16.6 11.1L19.6 12.6L22.7 14.2L25.8 16.0L28.9 18.1L32.1 20.2L35.3 22.6L38.5 25.1L41.7 27.7L44.9 30.5L48.1 33.4L51.2 36.5L54.3 39.6L57.4 42.9L60.4 46.3L63.4 49.8" fill="none" stroke="#d79a68" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="-5.5" y="-5" width="11" height="7" rx="2" fill="#868a92"/></g></svg></div><svg class="l" viewBox="-26 -164 398 176"><path d="M131 -30a28 30 0 1 1 56 0a28 30 0 1 1 -56 0z" fill="none" stroke="#5a1624" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M209 -112V0" fill="none" stroke="#5a1624" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M231 -30a28 30 0 1 1 56 0a28 30 0 1 1 -56 0z" fill="none" stroke="#5a1624" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M287 -60V0" fill="none" stroke="#5a1624" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M309 -60L336 0L363 -60" fill="none" stroke="#5a1624" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -29,14 +29,14 @@ export default defineConfig(({ mode }) => ({
       includeAssets: ['icon-180.png'],
       manifest: {
         id: './',
-        name: 'MyCloset',
-        short_name: 'MyCloset',
+        name: 'Kolav',
+        short_name: 'Kolav',
         description: 'Your closet, outfits and what you wore',
         display: 'standalone',
         orientation: 'portrait',
         start_url: './',
         scope: './',
-        background_color: '#5c1524',
+        background_color: '#eef0f3',
         theme_color: '#f6f6f7',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
