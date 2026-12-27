@@ -1,20 +1,52 @@
+import { create } from 'zustand';
 import { db, saveSettings } from './db';
 import { prepareImport } from './lib/backup';
 
 const PARTS = 3;
 
-/** Fills the preview with the sample closet. A load that was cut off carries on the next time. */
-export async function loadDemo() {
-  if ((await db.settings.get('app'))?.demoReady) return;
-  const photos = Array.from({ length: PARTS }, async (_, n) => (await (await fetch(`./demo/photos-${n}.json`)).json()) as Record<string, string>);
-  const pending = await prepareImport(async (path) => {
-    if (path === 'manifest.json') return new Uint8Array(await (await fetch('./demo/manifest.json')).arrayBuffer());
-    for (const part of photos) {
-      const text = (await part)[path];
-      if (text) return Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+async function get(path: string) {
+  for (let tries = 0; ; tries++) {
+    try {
+      const answer = await fetch(path);
+      if (!answer.ok) throw new Error(`${path}: ${answer.status}`);
+      return answer;
+    } catch (e) {
+      if (tries === 3) throw e;
+      await new Promise((r) => setTimeout(r, 800 * 2 ** tries));
     }
-    return undefined;
-  });
-  await pending.save(new Set(pending.fresh.map((i) => i.id)), () => undefined);
-  await saveSettings({ demoReady: true });
+  }
 }
+
+/** Fills the preview with the sample closet. Every opening checks that all of it is there, and brings what is missing. */
+export async function loadDemo() {
+  const ready = (await db.settings.get('app'))?.demoReady;
+  const manifest = new Uint8Array(await (await get('./demo/manifest.json')).arrayBuffer());
+  const wanted = (JSON.parse(new TextDecoder().decode(manifest)) as { items: { id: string }[] }).items.map((i) => i.id);
+  const photos = new Set(await db.images.toCollection().primaryKeys());
+  const rows = await db.items.bulkGet(wanted);
+  const missing = new Set(wanted.filter((_, n) => {
+    const row = rows[n];
+    return !row || (!row.deletedAt && !(row.imageId && photos.has(row.imageId) && row.thumbId && photos.has(row.thumbId)));
+  }));
+  if (ready && !missing.size) return;
+  useDemo.setState({ missing: missing.size });
+  try {
+    await db.items.bulkDelete([...missing]);
+    const parts = Array.from({ length: PARTS }, async (_, n) => (await (await get(`./demo/photos-${n}.json`)).json()) as Record<string, string>);
+    const pending = await prepareImport(async (path) => {
+      if (path === 'manifest.json') return manifest;
+      for (const part of parts) {
+        const text = (await part)[path];
+        if (text) return Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+      }
+      return undefined;
+    });
+    const failed = await pending.save(missing, () => undefined);
+    if (!failed) await saveSettings({ demoReady: true });
+  } finally {
+    useDemo.setState({ missing: 0 });
+  }
+}
+
+/** How many items of the sample closet are still on their way. */
+export const useDemo = create<{ missing: number }>(() => ({ missing: 0 }));

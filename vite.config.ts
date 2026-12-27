@@ -47,8 +47,26 @@ export default defineConfig(({ mode }) => ({
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,png}'],
         globIgnores: ['model/**', 'demo/**', 'splash/**'],
-        navigateFallback: 'index.html',
+        navigateFallback: null,
+        directoryIndex: null,
         runtimeCaching: [
+          {
+            // Opening the app reads the newest page, and the saved one when there is no quick answer.
+            urlPattern: ({ request }) => request.mode === 'navigate',
+            handler: async ({ request }) => {
+              const saved = () => caches.match('index.html', { ignoreSearch: true });
+              const stop = new AbortController();
+              const timer = setTimeout(() => stop.abort(), 3500);
+              try {
+                const answer = await fetch(request.url, { cache: 'no-cache', signal: stop.signal });
+                return answer.ok ? answer : (await saved()) ?? answer;
+              } catch {
+                return (await saved()) ?? fetch(request.url);
+              } finally {
+                clearTimeout(timer);
+              }
+            },
+          },
           {
             urlPattern: ({ url }) => url.pathname.includes('/model/'),
             handler: 'CacheFirst',

@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Globe as GlobeIcon, Search, Settings2, Shirt, SlidersHorizontal, X } from 'lucide-react';
+import { Globe as GlobeIcon, Search, Settings2, SlidersHorizontal, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import { create } from 'zustand';
@@ -18,6 +18,7 @@ import { arriveAt, followLight, hasSpot, leaveFrom, RollingText, SPRING } from '
 import { useDragOrder } from '../ui/useDragOrder';
 import { Button, Chip, ChipGroup, IconButton, Photo, Sheet, toast, toggle } from '../ui/parts';
 import { isDemo } from '../ui/env';
+import { useDemo } from '../demo';
 
 const useFilters = create<{ f: Filters; set: (p: Partial<Filters>) => void }>((set) => ({
   f: NO_FILTERS,
@@ -28,6 +29,7 @@ export function Closet({ visible }: { visible: boolean }) {
   useLang();
   const all = useLiveQuery(() => db.items.toArray());
   const { f, set } = useFilters();
+  const coming = useDemo((s) => s.missing);
   const [sheet, setSheet] = useState(false);
   const [view, setView] = useState<'grid' | 'rail' | 'globe'>('grid');
   const [shelf, setShelf] = useState<'owned' | 'wishlist'>('owned');
@@ -84,6 +86,7 @@ export function Closet({ visible }: { visible: boolean }) {
           {(['owned', 'wishlist'] as const).map((s) => <Chip key={s} on={shelf === s} onClick={() => setShelf(s)}>{t(s === 'owned' ? 'closet' : 'wishlist')}</Chip>)}
         </div>
       )}
+      {isDemo && coming > 0 && items.length > 0 && <p role="status" className="mx-5 mt-4 rounded border border-line bg-card px-4 py-3">{t('demo_coming', { x: countItems(coming) })}</p>}
       {drafts > 0 && (
         <button type="button" onClick={() => go('new')} className="mx-5 mt-5 flex min-h-12 w-[calc(100%-2.5rem)] items-center justify-between rounded bg-wine px-4 font-semibold text-on-wine">
           {t('new_waiting', { x: countItems(drafts) })}
@@ -131,7 +134,7 @@ export function Closet({ visible }: { visible: boolean }) {
             ))}
           </div>
           <div className="ms-2 me-2 mt-3 flex">
-            {([['rail', Shirt], ['globe', GlobeIcon]] as const).map(([v, Icon]) => (
+            {([['rail', HangerIcon], ['globe', GlobeIcon]] as const).map(([v, Icon]) => (
               <IconButton key={v} label={t(`view_${v}`)} aria-pressed={view === v} onClick={() => setView(view === v ? 'grid' : v)} className={view === v ? 'bg-ink text-on-ink' : ''}>
                 <Icon size={21} />
               </IconButton>
@@ -180,6 +183,12 @@ function Tile({ item, moveKey, lifted, onPointerDown, onOpen, ref }: {
     </motion.li>
   );
 }
+
+const HangerIcon = ({ size }: { size: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M9.5 6.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.7-.9 1.4v.8l8.4 5.4c1.300 .9 .700 2.600-.8 2.600H4.400c-1.500 0-2.100-1.700-.8-2.600L12 11" />
+  </svg>
+);
 
 /** Every stripe is one garment in its real colour. Tapping a group filters the closet. */
 function ColorRail({ rail, chosen, onPick }: { rail: ReturnType<typeof colorRail>; chosen: ColorName[]; onPick: (c: ColorName) => void }) {

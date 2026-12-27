@@ -1,7 +1,7 @@
 import { db, newItem, packImage, saveSettings, uid, unpackImage } from '../db';
 import {
   CATEGORIES, COLORS, CURRENCIES, SEASONS, STYLES, SUBCATEGORIES,
-  type Base, type CalendarLog, type ClothingItem, type ItemColor, type Outfit, type Placed,
+  type Base, type CalendarLog, type ClothingItem, type ItemColor, type Outfit, type Placed, type StoredImage,
 } from '../types';
 import { TINY } from './photos';
 import { LOOK } from '../look/figure';
@@ -203,15 +203,24 @@ export async function prepareImport(read: Read): Promise<PendingImport> {
       // Outfits and days first: they are small, and show as soon as their clothes arrive.
       for (const [t, [, table]] of tables.entries()) await (table as { bulkPut(r: unknown[]): Promise<unknown> }).bulkPut(rows[t]);
       let failed = 0;
-      for (const [n, item] of list.entries()) {
+      // Many at a time: a write for each item is slow on a phone, and leaves half a closet when it is cut off.
+      for (let from = 0; from < list.length; from += BATCH) {
+        const some = list.slice(from, from + BATCH);
         try {
-          await saveItem(item, photo);
-        } catch (e) {
-          if (e instanceof Error && /quota/i.test(e.name + e.message)) throw e;
-          console.warn('Item not imported', e);
-          failed++;
+          await store(await Promise.all(some.map((item) => readItem(item, photo))));
+        } catch {
+          // One bad item must not take its neighbours along.
+          for (const item of some) {
+            try {
+              await store([await readItem(item, photo)]);
+            } catch (e) {
+              if (e instanceof Error && /quota/i.test(e.name + e.message)) throw e;
+              console.warn('Item not imported', e);
+              failed++;
+            }
+          }
         }
-        onProgress((n + 1) / list.length);
+        onProgress(Math.min(1, (from + BATCH) / list.length));
       }
       void processQueue();
       return failed;
@@ -219,7 +228,10 @@ export async function prepareImport(read: Read): Promise<PendingImport> {
   };
 }
 
-async function saveItem(item: ClothingItem, photo: PendingImport['photo']) {
+const BATCH = 24;
+interface Ready { put: ClothingItem; rows: StoredImage[] }
+
+async function readItem(item: ClothingItem, photo: PendingImport['photo']): Promise<Ready> {
   const [image, thumb, original, base] = await Promise.all([photo(item.imageId), photo(item.thumbId), photo(item.originalImageId), photo(item.baseImageId)]);
   const put = { ...item, imageId: undefined, thumbId: undefined, originalImageId: undefined, baseImageId: undefined } as ClothingItem;
   const images: { id: string; blob: Blob }[] = [];
@@ -246,12 +258,13 @@ async function saveItem(item: ClothingItem, photo: PendingImport['photo']) {
   } else if (original) {
     put.processing = 'queued';
   }
-  const rows = await Promise.all(images.map((i) => packImage(i.id, i.blob)));
-  await db.transaction('rw', db.items, db.images, async () => {
-    await db.images.bulkAdd(rows);
-    await db.items.put(put);
-  });
+  return { put, rows: await Promise.all(images.map((i) => packImage(i.id, i.blob))) };
 }
+
+const store = (ready: Ready[]) => db.transaction('rw', db.items, db.images, async () => {
+  await db.images.bulkAdd(ready.flatMap((r) => r.rows));
+  await db.items.bulkPut(ready.map((r) => r.put));
+});
 
 function sniff(b: Uint8Array) {
   if (b[0] === 0x89) return 'image/png';
