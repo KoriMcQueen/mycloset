@@ -6,7 +6,7 @@ import { UNDO_TIME } from '../db';
 import { t, useLang } from '../i18n';
 import { enter, leave, refused } from '../lib/photos';
 import { goBack } from '../nav';
-import { SPRING } from './motion';
+import { rubber, SPRING } from './motion';
 
 const useImage = (id: string | undefined) => {
   const [shown, setShown] = useState<{ id: string; url?: string }>();
@@ -83,7 +83,9 @@ export function Sheet({ title, onClose, children, footer }: { title: string; onC
     const start = { y: e.clientY, at: e.timeStamp };
     grip.setPointerCapture(e.pointerId);
     dialog.style.transition = 'none';
-    const move = (ev: PointerEvent) => { dialog.style.translate = `0 ${Math.max(0, ev.clientY - start.y)}px`; };
+    // Down it follows the finger. Up there is nowhere to go, so it only gives a little.
+    const pulled = (by: number) => (by > 0 ? by : rubber(by, 26));
+    const move = (ev: PointerEvent) => { dialog.style.translate = `0 ${pulled(ev.clientY - start.y)}px`; };
     const end = (ev: PointerEvent) => {
       grip.removeEventListener('pointermove', move);
       grip.removeEventListener('pointerup', end);
@@ -132,12 +134,14 @@ export function ChipGroup({ label, children }: { label: string; children: ReactN
 
 export const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
-const useToast = create<{ text?: string; undo?: () => void; n: number }>(() => ({ n: 0 }));
+const useToast = create<{ text?: string; undo?: () => void; ok?: boolean; n: number }>(() => ({ n: 0 }));
 /** With `undo`, the message shows an Undo button and how long it stays available. */
-export const toast = (text: string, undo?: () => void) => useToast.setState((s) => ({ text, undo, n: s.n + 1 }));
+export const toast = (text: string, undo?: () => void) => useToast.setState((s) => ({ text, undo, ok: false, n: s.n + 1 }));
+/** The same for something that worked, with a check mark that beats once. */
+export const done = (text: string, undo?: () => void) => useToast.setState((s) => ({ text, undo, ok: true, n: s.n + 1 }));
 
 export function Toast() {
-  const { text, undo, n } = useToast();
+  const { text, undo, ok, n } = useToast();
   const hide = () => useToast.setState({ text: undefined, undo: undefined });
   useEffect(() => {
     if (!text) return;
@@ -153,6 +157,14 @@ export function Toast() {
             drag="y" dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0.08, bottom: 0.9 }}
             onDragEnd={(_, { offset, velocity }) => { if (offset.y > 28 || velocity.y > 250) hide(); }}
             className="pointer-events-auto flex touch-none items-center rounded-full bg-ink ps-6 text-on-ink shadow-lg">
+            {ok && (
+              <span aria-hidden className="relative -ms-1.5 me-2.5 grid size-6 place-items-center">
+                <motion.span className="absolute inset-0 rounded-full border-2 border-current" initial={{ opacity: 0.7, scale: 0.8 }} animate={{ opacity: 0, scale: 2 }} transition={{ duration: 0.6, delay: 0.15, ease: 'easeOut' }} />
+                <motion.span className="grid size-6 place-items-center rounded-full bg-on-ink text-ink" initial={{ scale: 0.4 }} animate={{ scale: [0.4, 1.18, 1] }} transition={{ duration: 0.4 }}>
+                  <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><motion.path d="M3 8.5l3.3 3.3L13 5" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.25, delay: 0.12 }} /></svg>
+                </motion.span>
+              </span>
+            )}
             <p className="py-3 pe-6">{text}</p>
             {undo && (
               <button type="button" onClick={() => { undo(); hide(); }} className="flex min-h-12 items-center gap-2 pe-6 font-semibold">

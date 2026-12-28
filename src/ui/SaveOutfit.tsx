@@ -4,7 +4,7 @@ import { t, vibeName } from '../i18n';
 import { VIBES, vibeOf, type Vibe } from '../lib/vibe';
 import type { ClothingItem, Outfit, Placed } from '../types';
 import { FlatLook } from './FlatLook';
-import { Button, Chip, ChipGroup, Sheet, toast } from './parts';
+import { Button, Chip, ChipGroup, Sheet, done } from './parts';
 
 /** The last step of making or changing an outfit: see it, choose how it is described, save. */
 export function SaveOutfit({ items, layout, source, existing, onClose, onSaved }: {
@@ -17,7 +17,7 @@ export function SaveOutfit({ items, layout, source, existing, onClose, onSaved }
     const patch = { itemIds: items.map((i) => i.id), layout, vibe: vibe === guess ? undefined : vibe };
     const row = existing ? { ...existing, ...patch, updatedAt: Date.now() } : newOutfit({ ...patch, source });
     await db.outfits.put(row);
-    toast(t('outfit_saved'));
+    done(t('outfit_saved'));
     onSaved(row.id);
   };
   return (

@@ -8,7 +8,7 @@ import { vibeFor } from '../lib/vibe';
 import { go } from '../nav';
 import type { CalendarLog, ClothingItem, Outfit } from '../types';
 import { FlatLook } from '../ui/FlatLook';
-import { Button, Field, IconButton, Sheet, toast } from '../ui/parts';
+import { Button, Field, IconButton, Sheet, done, toast } from '../ui/parts';
 import { Title } from '../ui/Title';
 import { useLooks } from './Outfits';
 
@@ -19,7 +19,7 @@ export async function logOutfit(outfit: Outfit, items: ClothingItem[], wornOn: s
   const now = Date.now();
   const id = uid();
   await db.logs.add({ id, wornOn, outfitId: outfit.id, itemIds: items.map((i) => i.id), createdAt: now, updatedAt: now });
-  toast(t('logged'), () => void db.logs.delete(id));
+  done(t('logged'), () => void db.logs.delete(id));
 }
 
 const dateOf = (day: string) => new Date(`${day}T00:00`);

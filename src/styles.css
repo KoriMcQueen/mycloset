@@ -91,7 +91,11 @@
 @keyframes rise { from { transform: translateY(24px); opacity: 0; } }
 @keyframes breathe { 50% { opacity: 0.35; } }
 dialog.sheet { animation: rise 0.18s ease-out; }
-dialog.sheet::backdrop { background: rgb(22 24 29 / 0.4); }
+/* What is behind steps back, so the sheet is the one thing in focus. */
+dialog.sheet::backdrop { background: rgb(22 24 29 / 0.4); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); animation: dim 0.2s ease-out; }
+@keyframes dim { from { opacity: 0; } }
+/* A new theme is uncovered from the tapped swatch (motion.tsx). */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 .breathe { animation: breathe 1.4s ease-in-out infinite; }
 
 /* Colour sliders show what each end does. */

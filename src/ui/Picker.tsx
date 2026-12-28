@@ -17,7 +17,7 @@ export function CategoryTabs({ items, value, onPick }: { items: ClothingItem[]; 
     <div className="scroller gap-5" role="group" aria-label={t('category')}>
       {[undefined, ...CATEGORIES.filter((c) => items.some((i) => i.category === c))].map((c) => (
         <button key={c ?? 'all'} type="button" aria-pressed={value === c} onClick={() => onPick(c)}
-          className={`min-h-11 shrink-0 border-b-2 ${value === c ? 'border-ink font-semibold' : 'border-transparent text-muted'}`}>{c ? term(c) : t('all')}</button>
+          className={`min-h-11 min-w-11 shrink-0 border-b-2 ${value === c ? 'border-ink font-semibold' : 'border-transparent text-muted'}`}>{c ? term(c) : t('all')}</button>
       ))}
     </div>
   );

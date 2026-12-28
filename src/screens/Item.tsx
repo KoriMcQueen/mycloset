@@ -1,15 +1,15 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Palette, ShoppingBag, Star, Trash2 } from 'lucide-react';
-import { useLayoutEffect, useRef } from 'react';
+import { ChevronDown, Palette, ShoppingBag, Star, Trash2 } from 'lucide-react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { db, deleteItem, purgeDeleted, restoreItem, today, UNDO_TIME, updateItem } from '../db';
 import { itemTitle, t, term, useLang } from '../i18n';
 import { retryItem, useOriginal } from '../lib/upload';
 import { go, goBack } from '../nav';
 import { WornIn } from './Outfits';
 import { COLORS, CURRENCIES, SEASONS, STYLES, type ClothingItem, type ColorName, type Currency } from '../types';
-import { arriveAt, leaveFrom } from '../ui/motion';
+import { arriveAt, leaveFrom, pulse } from '../ui/motion';
 import { BrandInput, CategoryChips, TextInput, TypeSelect } from '../ui/ItemFields';
-import { Button, Chip, ChipGroup, Field, IconButton, PageHeader, Photo, toast, toggle } from '../ui/parts';
+import { Button, Chip, ChipGroup, Field, IconButton, PageHeader, Photo, done, toast, toggle } from '../ui/parts';
 
 export const SWATCH: Record<ColorName, string> = {
   black: '#17181a', gray: '#8d8f94', white: '#fafafa', beige: '#d8c7a9', brown: '#5f4636', burgundy: '#5c1524', red: '#b7262b', pink: '#e8a7b5',
@@ -19,6 +19,7 @@ export const SWATCH: Record<ColorName, string> = {
 export function Item({ id }: { id: string }) {
   useLang();
   const found = useLiveQuery(async () => ({ item: await db.items.get(id) }), [id]);
+  const [more, setMore] = useState(false);
   const hero = useRef<HTMLDivElement>(null);
   // Read on the way out, so the photo can shrink back into its tile.
   useLayoutEffect(() => {
@@ -62,22 +63,36 @@ export function Item({ id }: { id: string }) {
       {!item.draft && <WornIn itemId={item.id} />}
 
       <div className="space-y-7 px-5 pt-6">
-        {!item.draft && item.ownership === 'wishlist' && <Button onClick={() => { save({ ownership: 'owned' }); toast(t('moved_closet'), () => save({ ownership: 'wishlist' })); }}><ShoppingBag size={20} />{t('bought_it')}</Button>}
+        {!item.draft && item.ownership === 'wishlist' && <Button onClick={() => { save({ ownership: 'owned' }); done(t('moved_closet'), () => save({ ownership: 'wishlist' })); }}><ShoppingBag size={20} />{t('bought_it')}</Button>}
         <CategoryChips item={item} />
         {item.category && <Field label={t('type')}><TypeSelect item={{ ...item, draft: undefined }} /></Field>}
         <Field label={t('brand')}><BrandInput item={item} /></Field>
-        <Field label={t('name')}><TextInput id="name" value={item.name ?? ''} onSave={(v) => save({ name: v || undefined })} /></Field>
         <fieldset>
           <legend className="mb-1.5 text-sm text-muted">{t('main_color')}{main && `: ${term(main)}`}</legend>
           <div className="grid grid-cols-8 justify-items-center gap-y-1">
             {COLORS.map((c) => (
-              <button key={c} type="button" aria-label={term(c)} aria-pressed={main === c} onClick={() => setMain(c)} className="grid size-11 place-items-center rounded-full">
+              <button key={c} type="button" aria-label={term(c)} aria-pressed={main === c} onClick={(e) => { pulse(e.currentTarget.firstElementChild); setMain(c); }} className="grid size-11 place-items-center rounded-full">
                 <span className={`size-7 rounded-full border border-line ${main === c ? 'outline-2 outline-offset-2 outline-ink' : ''}`} style={{ background: item.colors.find((x) => x.name === c)?.hex ?? SWATCH[c] }} />
               </button>
             ))}
           </div>
         </fieldset>
         <ChipGroup label={t('season')}>{SEASONS.map((s) => <Chip key={s} on={item.seasons.includes(s)} onClick={() => save({ seasons: toggle(item.seasons, s) })}>{term(s)}</Chip>)}</ChipGroup>
+        <fieldset>
+          <legend className="text-sm text-muted">{t('rating')}</legend>
+          <div className="-ms-2 flex">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <IconButton key={n} label={t('stars', { n })} aria-pressed={item.rating === n} onClick={(e) => { if (item.rating !== n) pulse(e.currentTarget); save({ rating: item.rating === n ? undefined : n }); }}>
+                <Star size={24} className={(item.rating ?? 0) >= n ? 'fill-ink' : 'text-muted'} />
+              </IconButton>
+            ))}
+          </div>
+        </fieldset>
+        <Button kind="quiet" className="w-full" aria-expanded={more} onClick={() => setMore(!more)}>
+          {t(more ? 'less_details' : 'more_details')}<ChevronDown size={18} className={`transition-transform duration-200 ${more ? 'rotate-180' : ''}`} />
+        </Button>
+        {more && <div className="space-y-7">
+        <Field label={t('name')}><TextInput id="name" value={item.name ?? ''} onSave={(v) => save({ name: v || undefined })} /></Field>
         <ChipGroup label={t('style')}>{STYLES.map((s) => <Chip key={s} on={item.styles.includes(s)} onClick={() => save({ styles: toggle(item.styles, s) })}>{term(s)}</Chip>)}</ChipGroup>
         <div className="grid grid-cols-[1fr_6rem] items-end gap-3">
           <Field label={t('price')}>
@@ -91,16 +106,7 @@ export function Item({ id }: { id: string }) {
           <input id="warmth" type="range" min={1} max={5} value={item.warmth} onChange={(e) => save({ warmth: +e.target.value })} className="h-11 w-full accent-ink" />
         </Field>
         <label className="flex min-h-11 items-center justify-between">{t('rain')}<input id="rain" type="checkbox" className="size-6 accent-ink" checked={item.waterproof} onChange={(e) => save({ waterproof: e.target.checked })} /></label>
-        <fieldset>
-          <legend className="text-sm text-muted">{t('rating')}</legend>
-          <div className="-ms-2 flex">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <IconButton key={n} label={t('stars', { n })} aria-pressed={item.rating === n} onClick={() => save({ rating: item.rating === n ? undefined : n })}>
-                <Star size={24} className={(item.rating ?? 0) >= n ? 'fill-ink' : 'text-muted'} />
-              </IconButton>
-            ))}
-          </div>
-        </fieldset>
+        </div>}
       </div>
     </main>
   );

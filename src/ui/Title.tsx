@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
+/** Titles that have swung in already. Seen many times a day, the entrance would only be in the way. */
+const greeted = new Set<string>();
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
@@ -14,7 +16,9 @@ export function Title({ text, className = '' }: { text: string; className?: stri
     if (calm()) return;
     const spans = [...root.querySelectorAll<HTMLElement>('[data-letter]')];
     const latin = /^[\x20-\x7e]*$/.test(text);
-    const s = spans.map((_, i) => ({ angle: (i % 2 ? -1 : 1) * (16 + i * 2), spin: 0, wide: 0, grow: 0, wait: i * 3 }));
+    const again = greeted.has(text);
+    greeted.add(text);
+    const s = spans.map((_, i) => ({ angle: again ? 0 : (i % 2 ? -1 : 1) * (16 + i * 2), spin: 0, wide: 0, grow: 0, wait: i * 3 }));
     let pointer: number | undefined;
     let frame = 0;
     const step = () => {

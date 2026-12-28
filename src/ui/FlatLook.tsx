@@ -86,7 +86,7 @@ export function FlatLook({ items, layout, onOpen, small = false, className = '' 
     : layFlat(items);
   return (
     <span ref={box} className={`grid place-items-center [container-type:size] ${className}`}>
-      <span className="relative block aspect-[4/5] w-[min(100cqw,80cqh)]" dir="ltr">
+      <span data-board className="relative block aspect-[4/5] w-[min(100cqw,80cqh)]" dir="ltr">
         {(!small || near) && spots.map(({ item, x, y, w, h, turn }) => {
           const style = { left: `${(x / BOARD.w) * 100}%`, top: `${(y / BOARD.h) * 100}%`, width: `${(w / BOARD.w) * 100}%`, height: `${(h / BOARD.h) * 100}%`, rotate: turn ? `${turn}deg` : undefined };
           // Large views use the full photo, small ones the thumbnail.

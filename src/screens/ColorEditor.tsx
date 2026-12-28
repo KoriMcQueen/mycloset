@@ -7,7 +7,7 @@ import { isPlain, NO_EDIT, recolor, renderEdit } from '../lib/recolor';
 import { saveEdit } from '../lib/upload';
 import { goBack } from '../nav';
 import type { ColorEdit } from '../types';
-import { Button, IconButton, PageHeader, toast } from '../ui/parts';
+import { Button, IconButton, PageHeader, done, toast } from '../ui/parts';
 
 const AMOUNTS = ['brightness', 'contrast', 'saturation', 'warmth', 'tint'] as const;
 const TRACK = {
@@ -72,7 +72,7 @@ export function ColorEditor({ id }: { id: string }) {
     setState('saving');
     try {
       await saveEdit(id, edit);
-      toast(t('color_saved'));
+      done(t('color_saved'));
       goBack();
     } catch (e) {
       console.warn(e);

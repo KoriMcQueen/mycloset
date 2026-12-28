@@ -1,9 +1,57 @@
-import { animate, motion, useMotionValue, useReducedMotion, useSpring } from 'motion/react';
-import { useEffect, useRef } from 'react';
+import { animate, AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring } from 'motion/react';
+import { useEffect, useRef, type ReactNode } from 'react';
 
 /** Springs carry on from wherever they are, so every animation can be interrupted. */
 export const SPRING = { type: 'spring', stiffness: 420, damping: 36 } as const;
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** A pull past the end moves less and less, and shows that there is nothing further. */
+export const rubber = (past: number, room = 90) => Math.sign(past) * room * (1 - 1 / (Math.abs(past) * 0.55 / room + 1));
+
+/** One beat with a ring that spreads: the tap was taken. */
+export function pulse(el: Element | null | undefined) {
+  if (!el || calm()) return;
+  el.animate([{ scale: 1 }, { scale: 1.09, offset: 0.35 }, { scale: 1 }], { duration: 320, easing: 'ease-out' });
+  const { left, top, width, height } = el.getBoundingClientRect();
+  const ring = document.createElement('span');
+  ring.ariaHidden = 'true';
+  ring.style.cssText = `position:fixed;pointer-events:none;z-index:50;left:${left}px;top:${top}px;width:${width}px;height:${height}px;border-radius:${getComputedStyle(el).borderRadius};border:2px solid var(--color-ink)`;
+  // A dialog covers everything outside it, so the ring goes inside.
+  (el.closest('dialog') ?? document.body).append(ring);
+  const grow = 18;
+  ring.animate([{ opacity: 0.55, transform: 'none' }, { opacity: 0, transform: `scale(${1 + grow / width}, ${1 + grow / height})` }], { duration: 420, easing: 'ease-out' }).finished.finally(() => ring.remove());
+}
+
+/** Icons that take turns in one place melt into each other. */
+export function SwapIcon({ id, children }: { id: string; children: ReactNode }) {
+  return (
+    <span className="grid place-items-center *:col-start-1 *:row-start-1">
+      <AnimatePresence initial={false}>
+        <motion.span key={id} initial={{ opacity: 0, scale: 0.5, filter: 'blur(6px)' }} animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }} exit={{ opacity: 0, scale: 0.5, filter: 'blur(6px)' }} transition={{ duration: 0.2, ease: 'easeOut' }}>
+          {children}
+        </motion.span>
+      </AnimatePresence>
+    </span>
+  );
+}
+
+/** Uncovers an element from the point that was tapped. */
+export function revealFrom(el: HTMLElement | null, at: { x: number; y: number }) {
+  if (!el || calm()) return;
+  const box = el.getBoundingClientRect();
+  const [x, y] = [at.x - box.left, at.y - box.top];
+  const far = Math.hypot(Math.max(x, box.width - x), innerHeight);
+  el.animate([{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(${far}px at ${x}px ${y}px)` }], { duration: 420, easing: 'cubic-bezier(0.3, 0, 0.2, 1)' });
+}
+
+/** The same for the whole screen, over a picture of how it looked before. */
+export function revealPage(change: () => void, at: { x: number; y: number }) {
+  if (!document.startViewTransition || calm()) return change();
+  const far = Math.hypot(Math.max(at.x, innerWidth - at.x), Math.max(at.y, innerHeight - at.y));
+  void document.startViewTransition(change).ready.then(() => {
+    document.documentElement.animate({ clipPath: [`circle(0px at ${at.x}px ${at.y}px)`, `circle(${far}px at ${at.x}px ${at.y}px)`] }, { duration: 460, easing: 'cubic-bezier(0.3, 0, 0.2, 1)', pseudoElement: '::view-transition-new(root)' });
+  }).catch(() => undefined);
+}
 
 /** Text whose digits roll to their new value. */
 export function RollingText({ text, className = '' }: { text: string; className?: string }) {
@@ -104,4 +152,19 @@ export function arriveAt(img: HTMLImageElement, id: string) {
     img.style.position = '';
     img.style.transform = '';
   });
+}
+
+/** The same for a whole outfit: its board grows from the tile to the page, and back. */
+export const leaveBox = (el: Element | null | undefined, id: string) => {
+  const box = el?.getBoundingClientRect();
+  spot = box?.width ? { id, x: box.left + box.width / 2, y: box.top + box.height / 2, w: box.width } : undefined;
+};
+export function arriveBox(el: HTMLElement | null | undefined, id: string) {
+  const from = spot;
+  if (from?.id !== id) return;
+  spot = undefined;
+  const box = el?.getBoundingClientRect();
+  if (!el || !box?.width || calm()) return;
+  el.style.zIndex = '30';
+  void animate(el, { x: [from.x - box.left - box.width / 2, 0], y: [from.y - box.top - box.height / 2, 0], scale: [from.w / box.width, 1] }, SPRING).then(() => { el.style.zIndex = ''; el.style.transform = ''; });
 }

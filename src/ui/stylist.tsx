@@ -9,7 +9,7 @@ import { findPlaces, forecast, roughly, type Day } from '../lib/weather';
 import { go } from '../nav';
 import type { Place } from '../types';
 import { FlatLook } from './FlatLook';
-import { Button, IconButton, Sheet, toast } from './parts';
+import { Button, IconButton, Sheet, done, toast } from './parts';
 
 export const useSettings = () => useLiveQuery(async () => (await db.settings.get('app')) ?? DEFAULT_SETTINGS);
 
@@ -76,7 +76,7 @@ export async function wearIdea(idea: Idea, wornOn: string) {
   const { id: outfitId, fresh } = await keepIdea(idea);
   const [id, now] = [uid(), Date.now()];
   await db.logs.add({ id, wornOn, outfitId, itemIds: idea.items.map((i) => i.id), createdAt: now, updatedAt: now });
-  toast(t('logged'), () => { void db.logs.delete(id); if (fresh) void db.outfits.delete(outfitId); });
+  done(t('logged'), () => { void db.logs.delete(id); if (fresh) void db.outfits.delete(outfitId); });
 }
 
 const MOST = 150;
@@ -97,7 +97,7 @@ export function IdeaCard({ idea, wornOn, worn, onRefuse, className = '' }: { ide
         {idea.reasons.length > 0 && <p className="mt-1 text-sm text-muted">{idea.reasons.slice(0, 2).map(reasonText).join(' ')}</p>}
         <div className="mt-auto flex items-center gap-1 pt-3">
           <Button className="flex-1 px-2!" disabled={worn} onClick={() => void wearIdea(idea, wornOn)}>{worn ? <><Check size={18} />{t('chosen')}</> : t('wear_this')}</Button>
-          <IconButton label={t('save_outfit')} disabled={saved} onClick={() => { setSaved(true); void keepIdea(idea).then(() => toast(t('outfit_saved'))); }}><Bookmark size={20} className={saved ? 'fill-ink' : ''} /></IconButton>
+          <IconButton label={t('save_outfit')} disabled={saved} onClick={() => { setSaved(true); void keepIdea(idea).then(() => done(t('outfit_saved'))); }}><Bookmark size={20} className={saved ? 'fill-ink' : ''} /></IconButton>
           {onRefuse && <IconButton label={t('not_for_me')} onClick={onRefuse}><ThumbsDown size={19} /></IconButton>}
         </div>
       </div>

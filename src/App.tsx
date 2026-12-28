@@ -3,7 +3,7 @@ import { motion, MotionConfig, useAnimationControls } from 'motion/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { db, DEFAULT_SETTINGS } from './db';
 import { setLang, t, useLang } from './i18n';
-import { TABS, useRoute, type Route, type Tab } from './nav';
+import { coming, TABS, useRoute, type Route, type Tab } from './nav';
 import { Calendar } from './screens/Calendar';
 import { Chat } from './screens/Chat';
 import { ColorEditor } from './screens/ColorEditor';
@@ -45,14 +45,17 @@ export function App() {
     document.documentElement.dataset.theme = theme;
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--color-ground').trim());
   }, [theme]);
-  useEffect(() => { if (route.page !== 'closet') scrollTo(0, 0); }, [place, route.page]);
+  useEffect(() => { if (route.page !== 'closet' && route.page !== 'studio') scrollTo(0, 0); }, [place, route.page]);
   // New pages come from the side they sit on, mirrored in Hebrew.
-  const last = useRef({ place, depth: depth(route), from: 0 });
+  const last = useRef({ place, depth: depth(route), from: 0, back: false });
   if (last.current.place !== place) {
-    const side = Math.sign(depth(route) - last.current.depth) || 1;
-    last.current = { place, depth: depth(route), from: side * (lang === 'he' ? -56 : 56) };
+    const side = coming.side || Math.sign(depth(route) - last.current.depth) || 1;
+    coming.side = 0;
+    last.current = { place, depth: depth(route), from: side * (lang === 'he' ? -56 : 56), back: last.current.place.startsWith('outfit-') };
   }
   const { from } = last.current;
+  // Back from one outfit, the grid stands still and only that outfit moves.
+  const fromLook = route.page === 'studio' && last.current.back;
   const closet = useAnimationControls();
   const onCloset = route.page === 'closet';
   useLayoutEffect(() => {
@@ -83,7 +86,7 @@ export function App() {
       {/* The closet stays mounted, so coming back from an item keeps the scroll position. */}
       <motion.div hidden={!onCloset} animate={closet}><KeepScroll on={onCloset}><Closet visible={onCloset} /></KeepScroll></motion.div>
       {!onCloset && (
-        <motion.div key={place} initial={route.page === 'item' && hasSpot(route.id) ? false : { x: from, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={SPRING}>
+        <motion.div key={place} initial={((route.page === 'item' || route.page === 'outfit') && hasSpot(route.id)) || fromLook ? false : { x: from, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={SPRING}>
       {route.page === 'calendar' && <Calendar />}
       {route.page === 'chat' && <Chat />}
       {route.page === 'create' && <Create key={route.id} way={route.id} />}

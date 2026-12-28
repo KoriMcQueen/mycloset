@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Globe as GlobeIcon, Search, Settings2, SlidersHorizontal, X } from 'lucide-react';
+import { Globe as GlobeIcon, LayoutGrid, Search, Settings2, SlidersHorizontal, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { create } from 'zustand';
 import { db } from '../db';
 import { countItems, itemTitle, searchText, t, term, useLang } from '../i18n';
@@ -15,7 +15,7 @@ import { ShoeShelf } from '../ui/ShoeShelf';
 import { Title } from '../ui/Title';
 import { useAddMenu } from '../ui/AddMenu';
 import { readImportFile } from '../ui/Import';
-import { arriveAt, followLight, hasSpot, leaveFrom, RollingText, SPRING } from '../ui/motion';
+import { arriveAt, followLight, hasSpot, leaveFrom, revealFrom, RollingText, SPRING, SwapIcon } from '../ui/motion';
 import { useDragOrder } from '../ui/useDragOrder';
 import { Button, Chip, ChipGroup, IconButton, Photo, Sheet, toast, toggle } from '../ui/parts';
 import { isDemo } from '../ui/env';
@@ -33,6 +33,7 @@ export function Closet({ visible }: { visible: boolean }) {
   const coming = useDemo((s) => s.missing);
   const [sheet, setSheet] = useState(false);
   const [view, setView] = useState<'grid' | 'rail' | 'globe'>('grid');
+  const shelves = useRef<HTMLDivElement>(null);
   const [shelf, setShelf] = useState<'owned' | 'wishlist'>('owned');
   const items = useMemo(() => all?.filter((i) => !i.deletedAt && !i.draft && i.ownership === shelf) ?? [], [all, shelf]);
   const wishes = all?.some((i) => !i.deletedAt && !i.draft && i.ownership === 'wishlist') ?? false;
@@ -128,7 +129,7 @@ export function Closet({ visible }: { visible: boolean }) {
           <div className="scroller mt-3 min-w-0 flex-1 scroll-px-5 gap-6 px-5" role="group" aria-label={t('category')}>
             {[undefined, ...used].map((c) => (
               <button key={c ?? 'all'} type="button" aria-pressed={f.category === c} onClick={() => set({ category: c })}
-                className={`relative min-h-12 shrink-0 ${f.category === c ? '' : 'text-muted'}`}>
+                className={`relative min-h-12 min-w-11 shrink-0 ${f.category === c ? '' : 'text-muted'}`}>
                 {c ? term(c) : t('all')}
                 {f.category === c && <motion.span layoutId="tab-line" transition={SPRING} className="absolute inset-x-0 bottom-0 h-0.5 bg-ink" />}
               </button>
@@ -136,12 +137,13 @@ export function Closet({ visible }: { visible: boolean }) {
           </div>
           <div className="ms-2 me-2 mt-3 flex">
             {([['rail', HangerIcon], ['globe', GlobeIcon]] as const).map(([v, Icon]) => (
-              <IconButton key={v} label={t(`view_${v}`)} aria-pressed={view === v} onClick={() => setView(view === v ? 'grid' : v)} className={view === v ? 'bg-ink text-on-ink' : ''}>
-                <Icon size={21} />
+              <IconButton key={v} label={t(view === v ? 'view_grid' : `view_${v}`)} aria-pressed={view === v} onClick={(e) => { const at = { x: e.clientX, y: e.clientY }; setView(view === v ? 'grid' : v); requestAnimationFrame(() => revealFrom(shelves.current, at)); }} className={`transition-colors ${view === v ? 'bg-ink text-on-ink' : ''}`}>
+                <SwapIcon id={String(view === v)}>{view === v ? <LayoutGrid size={20} /> : <Icon size={21} />}</SwapIcon>
               </IconButton>
             ))}
           </div>
           </div>
+          <div ref={shelves}>
           {shown.length && view === 'rail' ? <Wardrobe items={shown} titles={!f.category} /> : shown.length && view === 'globe' ? <Globe items={shown} onOpen={(id) => go(`item-${id}`)} /> : shown.length ? (
             <ul className="mt-3 grid grid-cols-2 gap-x-2 gap-y-6 px-2 sm:grid-cols-3 md:grid-cols-4">
               <AnimatePresence initial={false} mode="popLayout">
@@ -154,6 +156,7 @@ export function Closet({ visible }: { visible: boolean }) {
               <Button kind="quiet" onClick={() => set({ ...NO_FILTERS, sort: f.sort })}>{t('clear_filters')}</Button>
             </section>
           )}
+          </div>
         </>
       )}
       {held && drag && (
@@ -234,14 +237,20 @@ function ColorRail({ rail, chosen, onPick }: { rail: ReturnType<typeof colorRail
 
 function FilterSheet({ items, count, onClose }: { items: ClothingItem[]; count: number; onClose: () => void }) {
   const { f, set } = useFilters();
-  const brands = [...new Set(items.flatMap((i) => (i.brand ? [i.brand] : [])))].sort((a, b) => a.localeCompare(b));
+  const [every, setEvery] = useState(false);
+  const owned = new Map<string, number>();
+  for (const { brand } of items) if (brand) owned.set(brand, (owned.get(brand) ?? 0) + 1);
+  const byName = [...owned.keys()].sort((a, b) => a.localeCompare(b));
+  // Dozens of brands at once are slow to choose from: first the ones with most clothes, and any that is on.
+  const top = new Set([...byName].sort((a, b) => owned.get(b)! - owned.get(a)!).slice(0, 8));
+  const brands = every || byName.length <= 11 ? byName : byName.filter((b) => top.has(b) || f.brands.includes(b));
   return (
     <Sheet title={t('filters')} onClose={onClose}
       footer={<div className="flex gap-3"><Button kind="quiet" onClick={() => set({ ...NO_FILTERS, query: f.query })}>{t('clear')}</Button><Button className="flex-1" onClick={onClose}>{t('show', { n: count })}</Button></div>}>
       <div className="space-y-6 pt-3">
         <ChipGroup label={t('season')}>{SEASONS.map((s) => <Chip key={s} on={f.seasons.includes(s)} onClick={() => set({ seasons: toggle(f.seasons, s) })}>{term(s)}</Chip>)}</ChipGroup>
         <ChipGroup label={t('style')}>{STYLES.map((s) => <Chip key={s} on={f.styles.includes(s)} onClick={() => set({ styles: toggle(f.styles, s) })}>{term(s)}</Chip>)}</ChipGroup>
-        {brands.length > 0 && <ChipGroup label={t('brand')}>{brands.map((b) => <Chip key={b} on={f.brands.includes(b)} onClick={() => set({ brands: toggle(f.brands, b) })}>{b}</Chip>)}</ChipGroup>}
+        {brands.length > 0 && <ChipGroup label={t('brand')}>{brands.map((b) => <Chip key={b} on={f.brands.includes(b)} onClick={() => set({ brands: toggle(f.brands, b) })}>{b}</Chip>)}{brands.length < byName.length && <button type="button" onClick={() => setEvery(true)} className="min-h-11 px-2 underline underline-offset-4">{t('all_brands', { n: byName.length })}</button>}</ChipGroup>}
         <ChipGroup label={t('sort')}>{(['mine', 'newest', 'brand', 'price'] as const).map((s) => <Chip key={s} on={f.sort === s} onClick={() => set({ sort: s })}>{t(`sort_${s}`)}</Chip>)}</ChipGroup>
       </div>
     </Sheet>

@@ -4,6 +4,7 @@ import { db, unpackImage } from '../db';
 import { t } from '../i18n';
 import { align, clothIn, linesOf, straighten, WHOLE, type Cloth, type Guides } from '../look/align';
 import { goBack } from '../nav';
+import { rubber } from '../ui/motion';
 import type { Category, ClothingItem, Outfit, Placed } from '../types';
 import { BOARD, boxOf, placeAll } from '../ui/FlatLook';
 import { CategoryTabs, labelOf } from '../ui/Picker';
@@ -65,6 +66,10 @@ export function Board({ items: all, existing }: { items: ClothingItem[]; existin
   };
 
   const limit = (p: Placed): Placed => ({ ...p, x: clamp(p.x, 0, BOARD.w), y: clamp(p.y, 0, BOARD.h), scale: clamp(p.scale, 0.3, 2.4) });
+  // Past the edge of the board a piece follows less and less, and comes back when it is let go.
+  const soft = (v: number, max: number) => (v < 0 ? rubber(v, 45) : v > max ? max + rubber(v - max, 45) : v);
+  const loose = (p: Placed): Placed => ({ ...limit(p), x: soft(p.x, BOARD.w), y: soft(p.y, BOARD.h) });
+  const [moving, setMoving] = useState(false);
   const lines = (p: Placed) => {
     const all = linesOf(p, boxOf(find(p.itemId)), cloths.current.get(p.itemId) ?? WHOLE);
     // Small things offer only their middle. With every edge of each one there would be a stop everywhere.
@@ -81,7 +86,7 @@ export function Board({ items: all, existing }: { items: ClothingItem[]; existin
   /** Puts a piece where the fingers have it, or on the line it is close to. */
   const put = (free: Placed, how: { turning: boolean; moving: boolean }) => {
     const { deg, straight } = how.turning ? straighten(free.rotation) : { deg: free.rotation, straight: false };
-    const next = limit({ ...free, rotation: deg });
+    const next = loose({ ...free, rotation: deg });
     const { dx, dy, guides: g } = how.moving
       ? align(lines(next), placedNow.current.filter((p) => p.itemId !== free.itemId).map(lines), BOARD, REACH * unit())
       : { dx: 0, dy: 0, guides: {} };
@@ -120,6 +125,7 @@ export function Board({ items: all, existing }: { items: ClothingItem[]; existin
       if (!free) return;
       free = { ...free, x: free.x + (b.x - a.x) * k, y: free.y + (b.y - a.y) * k, ...(p && q && p.d ? { scale: clamp((free.scale * q.d) / p.d, 0.3, 2.4), rotation: free.rotation + q.r - p.r } : {}) };
       turning ||= !!(p && q);
+      setMoving(true);
       put(free, { turning, moving: true });
     };
     const end = (ev: PointerEvent) => {
@@ -129,6 +135,8 @@ export function Board({ items: all, existing }: { items: ClothingItem[]; existin
       el.removeEventListener('pointerup', end);
       el.removeEventListener('pointercancel', end);
       show({});
+      setMoving(false);
+      change(id, limit);
     };
     el.addEventListener('pointermove', move);
     el.addEventListener('pointerup', end);
@@ -168,7 +176,7 @@ export function Board({ items: all, existing }: { items: ClothingItem[]; existin
             const [w, h] = boxOf(item).map((n) => n * p.scale);
             const on = held === p.itemId;
             return (
-              <div key={p.itemId} className="absolute" style={{ left: `${((p.x - w / 2) / BOARD.w) * 100}%`, top: `${((p.y - h / 2) / BOARD.h) * 100}%`, width: `${(w / BOARD.w) * 100}%`, height: `${(h / BOARD.h) * 100}%`, rotate: `${p.rotation}deg` }}>
+              <div key={p.itemId} className={`absolute ${moving ? (on ? 'z-10' : 'opacity-45') : ''} ${moving && on ? '' : 'transition-[left,top,opacity] duration-200 ease-out'}`} style={{ left: `${((p.x - w / 2) / BOARD.w) * 100}%`, top: `${((p.y - h / 2) / BOARD.h) * 100}%`, width: `${(w / BOARD.w) * 100}%`, height: `${(h / BOARD.h) * 100}%`, rotate: `${p.rotation}deg` }}>
                 <button type="button" aria-label={labelOf(item)} aria-pressed={on} onPointerDown={press(p.itemId)} onFocus={(e) => e.currentTarget.matches(':focus-visible') && setHeld(p.itemId)} onKeyDown={key(p.itemId)}
                   className={`block size-full cursor-grab touch-none active:scale-100! active:cursor-grabbing ${on ? 'outline-1 outline-dashed outline-on-tile' : ''}`}>
                   <Photo id={item.imageId ?? item.thumbId} alt="" className="block size-full" />

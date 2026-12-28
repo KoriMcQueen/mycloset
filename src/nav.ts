@@ -13,6 +13,9 @@ const parse = (hash: string): Route => {
   return { page: ([...TABS, 'new', 'options', 'chat'] as const).find((p) => p === name) ?? 'closet' };
 };
 
+/** Which side the next page comes from, when its place in the app does not tell. */
+export const coming = { side: 0 };
+
 let moves = 0;
 const subscribe = (l: () => void) => {
   addEventListener('hashchange', l);

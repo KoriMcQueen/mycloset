@@ -102,7 +102,7 @@ export function NavBar({ active }: { active?: Tab }) {
           className="absolute left-0 top-0 z-10 grid size-11 cursor-grab touch-none place-items-center rounded-full bg-ink text-on-ink shadow-md active:cursor-grabbing">
           <AnimatePresence mode="popLayout" initial={false}>
             {Lit && (
-              <motion.span key={lit} initial={{ scale: 0.3, y: 14, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} exit={{ scale: 0.3, y: 14, opacity: 0 }} transition={FLOW}>
+              <motion.span key={lit} initial={{ scale: 0.3, y: 14, opacity: 0, filter: 'blur(5px)' }} animate={{ scale: 1, y: 0, opacity: 1, filter: 'blur(0px)' }} exit={{ scale: 0.3, y: 14, opacity: 0, filter: 'blur(5px)' }} transition={FLOW}>
                 <Lit size={21} />
               </motion.span>
             )}

@@ -7,7 +7,7 @@ import { motion } from 'motion/react';
 import { CURRENCIES, THEMES } from '../types';
 import { readImportFile } from '../ui/Import';
 import { isDemo } from '../ui/env';
-import { SPRING } from '../ui/motion';
+import { revealPage, SPRING } from '../ui/motion';
 import { PlaceSheet } from '../ui/stylist';
 import { Button, Chip, PageHeader, toast } from '../ui/parts';
 
@@ -65,7 +65,7 @@ export function Options() {
           {THEMES.map((name) => {
             const on = (settings.theme ?? 'studio') === name;
             return (
-              <button key={name} type="button" aria-pressed={on} onClick={() => void saveSettings({ theme: name })} className="relative w-24 shrink-0 text-start">
+              <button key={name} type="button" aria-pressed={on} onClick={(e) => { revealPage(() => { document.documentElement.dataset.theme = name; }, { x: e.clientX, y: e.clientY }); void saveSettings({ theme: name }); }} className="relative w-24 shrink-0 text-start">
                 <span data-theme={name} className="flex h-28 flex-col justify-between rounded border border-line bg-ground p-2">
                   <span className="h-14 rounded-xs bg-tile" />
                   <span className="flex items-center justify-between"><span className="h-1 w-8 bg-ink" /><span className="size-5 rounded-full bg-wine" /></span>

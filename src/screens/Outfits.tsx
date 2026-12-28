@@ -1,11 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { CalendarPlus, ChevronLeft, ChevronRight, GalleryHorizontal, LayoutGrid, Pencil, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { motion } from 'motion/react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { create } from 'zustand';
 import { db } from '../db';
 import { countOutfits, itemTitle, t, useLang, vibeName } from '../i18n';
 import { vibeFor } from '../lib/vibe';
-import { go, goBack } from '../nav';
+import { coming, go, goBack } from '../nav';
 import type { ClothingItem, Outfit as OutfitRow } from '../types';
 import { Figure, LookPhoto } from '../ui/Figure';
 import { FlatLook } from '../ui/FlatLook';
@@ -13,7 +14,7 @@ import { LookMode, useFigureMode } from '../ui/LookMode';
 import { Runway } from '../ui/Runway';
 import { Title } from '../ui/Title';
 import { WearSheet } from './Calendar';
-import { followLight, RollingText } from '../ui/motion';
+import { arriveBox, followLight, hasSpot, leaveBox, revealFrom, RollingText, SwapIcon } from '../ui/motion';
 import { IconButton, PageHeader, Photo, toast } from '../ui/parts';
 
 /** Outfits in the order they came in, with the items that are still in the closet. */
@@ -34,11 +35,29 @@ const outfitTitle = (outfit: OutfitRow, items: ClothingItem[]) => outfit.name ??
 const find = (items: ClothingItem[], category: ClothingItem['category']) => items.find((i) => i.category === category);
 const useView = create<{ view: 'runway' | 'grid' }>(() => ({ view: 'grid' }));
 
+let scrolled = 0;
+const boardIn = (el: Element | null | undefined) => el?.querySelector<HTMLElement>('[data-board]');
+
 export function Outfits() {
   useLang();
   const all = useLooks();
   const { view } = useView();
   const { on: figure } = useFigureMode();
+  const list = useRef<HTMLDivElement>(null);
+  const ready = !!all;
+  // The grid opens where it was left, and the outfit that was open goes back to its tile.
+  useLayoutEffect(() => {
+    if (!ready) return;
+    scrollTo(0, scrolled);
+    const home = [...document.querySelectorAll<HTMLElement>('[data-look-tile]')].find((el) => hasSpot(el.dataset.lookTile!));
+    if (home) arriveBox(boardIn(home), home.dataset.lookTile!);
+  }, [ready]);
+  useEffect(() => {
+    if (!ready) return;
+    const track = () => { scrolled = scrollY; };
+    addEventListener('scroll', track, { passive: true });
+    return () => removeEventListener('scroll', track);
+  }, [ready]);
   if (!all) return null;
   return (
     <main className="mx-auto max-w-5xl pb-32 pt-[max(20px,env(safe-area-inset-top))]">
@@ -48,17 +67,18 @@ export function Outfits() {
           {all.length > 0 && <RollingText className="text-muted" text={countOutfits(all.length)} />}
         </div>
         {all.length > 0 && (
-          <IconButton label={t(view === 'runway' ? 'view_grid' : 'view_runway')} onClick={() => useView.setState({ view: view === 'runway' ? 'grid' : 'runway' })}>
-            {view === 'runway' ? <LayoutGrid size={22} /> : <GalleryHorizontal size={22} />}
+          <IconButton label={t(view === 'runway' ? 'view_grid' : 'view_runway')} onClick={(e) => { const at = { x: e.clientX, y: e.clientY }; useView.setState({ view: view === 'runway' ? 'grid' : 'runway' }); requestAnimationFrame(() => revealFrom(list.current, at)); }}>
+            <SwapIcon id={view}>{view === 'runway' ? <LayoutGrid size={22} /> : <GalleryHorizontal size={22} />}</SwapIcon>
           </IconButton>
         )}
       </header>
       {all.length > 0 && <div className="flex px-5 pt-4"><LookMode /></div>}
+      <div ref={list}>
       {all.length && view === 'runway' ? <Runway looks={all} onOpen={(id) => go(`outfit-${id}`)} /> : all.length ? (
         <ul className="mt-6 grid grid-cols-2 gap-x-2 gap-y-6 px-2 sm:grid-cols-3 md:grid-cols-4">
           {all.map(({ outfit, items, title }) => (
             <li key={outfit.id}>
-              <button type="button" onClick={() => go(`outfit-${outfit.id}`)} className="tile block w-full text-start">
+              <button type="button" data-look-tile={outfit.id} onClick={(e) => { if (!figure) leaveBox(boardIn(e.currentTarget), outfit.id); go(`outfit-${outfit.id}`); }} className="tile block w-full text-start">
                 <span onPointerDownCapture={followLight} onPointerMove={followLight} className="spotlight relative block rounded bg-tile p-2 shadow-[0_1px_2px_rgb(22_24_29/0.08)]">
                   {figure ? <LookPhoto outfitId={outfit.id} items={items} className="aspect-[5/8]" /> : <FlatLook small items={items} layout={outfit.layout} className="aspect-[4/5]" />}
                 </span>
@@ -73,6 +93,7 @@ export function Outfits() {
           <p className="mt-2 max-w-sm text-muted">{t('no_outfits_body')}</p>
         </section>
       )}
+      </div>
     </main>
   );
 }
@@ -82,13 +103,25 @@ export function Outfit({ id }: { id: string }) {
   const { on: figure } = useFigureMode();
   const [wearing, setWearing] = useState(false);
   const all = useOutfits();
+  const stage = useRef<HTMLDivElement>(null);
+  const swiped = useRef(false);
+  const ready = !!all;
+  useLayoutEffect(() => {
+    if (!ready) return;
+    const box = stage;
+    arriveBox(boardIn(box.current), id);
+    return () => leaveBox(boardIn(box.current), id);
+  }, [ready, id]);
   if (!all) return null;
   const at = all.findIndex((o) => o.outfit.id === id);
   if (at < 0) return <main><PageHeader title={t('outfit')} /></main>;
   const { outfit, items } = all[at];
   const [Prev, Next] = lang === 'he' ? [ChevronRight, ChevronLeft] : [ChevronLeft, ChevronRight];
   // Replaces the address, so Back returns to the grid and not through every look.
-  const show = (to: number) => location.replace(`#outfit-${all[to].outfit.id}`);
+  const show = (to: number) => { coming.side = Math.sign(to - at); location.replace(`#outfit-${all[to].outfit.id}`); };
+  const rtl = lang === 'he' ? -1 : 1;
+  // Past the first and the last outfit the swipe barely gives.
+  const give = (to: number) => (all[to] ? 0.7 : 0.12);
   const remove = () => {
     void db.outfits.update(id, { deletedAt: Date.now(), updatedAt: Date.now() });
     goBack('studio');
@@ -97,7 +130,20 @@ export function Outfit({ id }: { id: string }) {
   return (
     <main className="mx-auto max-w-xl">
       <PageHeader title={outfitTitle(outfit, items)}><LookMode /></PageHeader>
-      {!figure ? <FlatLook items={items} layout={outfit.layout} onOpen={(i) => go(`item-${i.id}`)} className="h-[74dvh] bg-tile text-on-tile" /> : <div className="grid h-[76dvh] grid-cols-[24%_1fr] bg-tile text-on-tile">
+      {!figure ? (
+        <div className="overflow-hidden bg-tile text-on-tile">
+          <motion.div ref={stage} drag="x" dragDirectionLock dragSnapToOrigin dragConstraints={{ left: 0, right: 0 }} dragElastic={{ left: give(at + rtl), right: give(at - rtl) }}
+            onDragStart={() => { swiped.current = true; }}
+            onDragEnd={(_, { offset, velocity }) => {
+              setTimeout(() => { swiped.current = false; }, 50);
+              const to = at + (offset.x < 0 ? 1 : -1) * rtl;
+              if (all[to] && (Math.abs(offset.x) > 70 || Math.abs(velocity.x) > 450)) show(to);
+            }}
+            onClickCapture={(e) => { if (swiped.current) { e.preventDefault(); e.stopPropagation(); } }}>
+            <FlatLook items={items} layout={outfit.layout} onOpen={(i) => go(`item-${i.id}`)} className="h-[74dvh]" />
+          </motion.div>
+        </div>
+      ) : <div className="grid h-[76dvh] grid-cols-[24%_1fr] bg-tile text-on-tile">
         {/* The pieces on their own, beside the look they make. */}
         <ul className="flex flex-col justify-evenly gap-1 py-4 ps-3">
           {items.map((i) => (

@@ -6,6 +6,7 @@ const en = {
   closet: 'Closet', studio: 'Outfits', add: 'Add', calendar: 'Calendar', insights: 'Insights', settings: 'Settings',
   items: '{n} items', oneItem: '1 item', search: 'Search brand, colour, type', all: 'All', filters: 'Filters', clear: 'Clear', show: 'Show {n}',
   back: 'Back', undo: 'Undo', deleted: 'Item deleted', moved: 'Order changed', close: 'Close', cancel: 'Cancel',
+  all_brands: 'All {n} brands', more_details: 'More details', less_details: 'Fewer details',
   category: 'Category', type: 'Type', color: 'Colour', season: 'Season', style: 'Style', brand: 'Brand',
   
   sort: 'Sort', sort_mine: 'My order', sort_newest: 'Newest', sort_brand: 'Brand', sort_price: 'Price',
@@ -43,6 +44,7 @@ const he: Record<Key, string> = {
   closet: 'ארון', studio: 'לוקים', add: 'הוספה', calendar: 'יומן', insights: 'תובנות', settings: 'הגדרות',
   items: '{n} פריטים', oneItem: 'פריט אחד', search: 'חיפוש לפי מותג, צבע או סוג', all: 'הכול', filters: 'סינון', clear: 'ניקוי', show: 'הצגת {n}',
   back: 'חזרה', undo: 'ביטול הפעולה', deleted: 'הפריט נמחק', moved: 'הסדר השתנה', close: 'סגירה', cancel: 'ביטול',
+  all_brands: 'כל {n} המותגים', more_details: 'פרטים נוספים', less_details: 'פחות פרטים',
   category: 'קטגוריה', type: 'סוג', color: 'צבע', season: 'עונה', style: 'סגנון', brand: 'מותג',
   
   sort: 'מיון', sort_mine: 'הסדר שלי', sort_newest: 'חדש ביותר', sort_brand: 'מותג', sort_price: 'מחיר',

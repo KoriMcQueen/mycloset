@@ -8,6 +8,7 @@ import { go } from '../nav';
 import { Figure } from './Figure';
 import { FlatLook } from './FlatLook';
 import { useFigureMode } from './LookMode';
+import { pulse } from './motion';
 import { Button, IconButton } from './parts';
 import { PlaceSheet, reasonText, refuseIdea, useCloset, useSettings, useToday, useWeather, wearIdea } from './stylist';
 import { BigWord } from './Title';
@@ -85,7 +86,7 @@ export function DayLook({ visible }: { visible: boolean }) {
         <div className="mt-2 flex items-center gap-2">
           {showWorn ? <Button kind="quiet" className="flex-1" onClick={() => setMore(true)}>{t('see_ideas')}</Button> : (
             <>
-              <Button className="flex-1 px-3!" disabled={!idea || idea.key === worn?.key} onClick={() => { if (idea) void wearIdea(idea, now).then(() => setMore(false)); }}><Check size={19} />{t('wear_this')}</Button>
+              <Button className="flex-1 px-3!" disabled={!idea || idea.key === worn?.key} onClick={(e) => { pulse(e.currentTarget); if (idea) void wearIdea(idea, now).then(() => setMore(false)); }}><Check size={19} />{t('wear_this')}</Button>
               <IconButton label={t('not_for_me')} disabled={!idea} onClick={() => idea && void refuseIdea(idea)} className="size-12! border border-line"><ThumbsDown size={19} /></IconButton>
             </>
           )}
