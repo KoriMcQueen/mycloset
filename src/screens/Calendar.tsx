@@ -3,10 +3,11 @@ import { ChevronLeft, ChevronRight, Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import { create } from 'zustand';
 import { db, today, uid } from '../db';
-import { t, useLang, vibeName } from '../i18n';
+import { showDay, t, useLang, vibeName } from '../i18n';
 import { vibeFor } from '../lib/vibe';
 import { go } from '../nav';
 import type { CalendarLog, ClothingItem, Outfit } from '../types';
+import { CreateWays } from '../ui/CreateWays';
 import { FlatLook } from '../ui/FlatLook';
 import { Button, Field, IconButton, Sheet, done, toast } from '../ui/parts';
 import { Title } from '../ui/Title';
@@ -60,9 +61,10 @@ export function Calendar() {
           return (
             <button key={d} type="button" aria-pressed={d === day} aria-label={`${dateOf(d).toLocaleDateString(locale, { day: 'numeric', month: 'long' })}${log ? `, ${t('has_outfit')}` : ''}`} onClick={() => useDay.setState({ day: d })}
               style={n === 0 ? { gridColumnStart: first + 1 } : undefined}
-              className={`relative aspect-[4/5] rounded p-0.5 pt-5 ${log ? 'bg-tile text-on-tile' : 'bg-card'} ${d === day ? 'outline-2 outline-ink' : ''}`}>
+              className={`relative aspect-[2/3] rounded ${log ? 'bg-tile text-on-tile' : 'bg-card'} ${d === day ? 'outline-2 outline-ink' : ''}`}>
               <span className={`absolute start-1 top-0.5 grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs tabular-nums ${d === today() ? 'bg-wine font-bold text-on-wine' : ''}`}>{n + 1}</span>
-              {log && <FlatLook small items={lookOf(log).items} layout={lookOf(log).outfit?.layout} className="size-full" />}
+              {/* Out of the flow, so a day with an outfit is as tall as an empty one. */}
+              {log && <span className="absolute inset-x-0.5 bottom-0.5 top-5"><FlatLook small items={lookOf(log).items} layout={lookOf(log).outfit?.layout} className="size-full" /></span>}
             </button>
           );
         })}
@@ -70,7 +72,7 @@ export function Calendar() {
       <section className="px-5 pt-6">
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-display text-2xl">{dateOf(day).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' })}</h2>
-          <Button className="shrink-0 whitespace-nowrap" kind={here.length ? 'quiet' : 'main'} onClick={() => useDay.setState({ choosing: true })}><Plus size={19} />{t('add_outfit')}</Button>
+          <Button className="shrink-0 whitespace-nowrap" kind={here.length ? 'quiet' : 'main'} onClick={() => useDay.setState({ choosing: true })}><Plus size={19} />{t(here.length ? 'add_outfit' : 'log_outfit')}</Button>
         </div>
         {!here.length && <p className="pt-3 text-muted">{t('day_empty')}</p>}
         <ul className="grid grid-cols-2 gap-x-2 gap-y-4 pt-4">
@@ -89,7 +91,10 @@ export function Calendar() {
         </ul>
       </section>
       {choosing && (
-        <Sheet title={t('add_outfit')} onClose={() => useDay.setState({ choosing: false })}>
+        <Sheet title={t('log_for', { d: showDay(day) })} onClose={() => useDay.setState({ choosing: false })}>
+          <h3 className="pt-3 font-semibold">{t('log_new')}</h3>
+          <CreateWays onPick={(way) => { useDay.setState({ choosing: false }); go(`create-on-${day}-${way}`); }} />
+          <h3 className="pt-7 font-semibold">{t('log_saved')}</h3>
           {looks.length ? (
             <ul className="grid grid-cols-2 gap-x-2 gap-y-4 pt-3">
               {looks.map(({ outfit, items: worn, title }) => (

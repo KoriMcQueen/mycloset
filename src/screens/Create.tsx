@@ -11,12 +11,18 @@ import { SPRING } from '../ui/motion';
 import { FlatLook } from '../ui/FlatLook';
 import { labelOf, PickerSheet, useWearable } from '../ui/Picker';
 import { Button, Chip, IconButton, PageHeader, Sheet } from '../ui/parts';
-import { SaveOutfit } from '../ui/SaveOutfit';
+import { ForDay, SaveOutfit } from '../ui/SaveOutfit';
 import { Board, LazyPhoto, NextButton } from './Board';
 
 const opened = (id: string) => location.replace(`#outfit-${id}`);
 
+/** Opened from a day in the calendar, the address also holds that day: `on-2026-12-22-free`. */
 export function Create({ way }: { way: string }) {
+  const [, day, rest] = /^on-(\d{4}-\d\d-\d\d)-(.+)$/.exec(way) ?? [];
+  return <ForDay value={day}><Way way={rest ?? way} /></ForDay>;
+}
+
+function Way({ way }: { way: string }) {
   useLang();
   const items = useWearable();
   if (!items) return null;

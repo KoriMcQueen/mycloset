@@ -22,6 +22,7 @@ const en = {
   details: 'Details', name: 'Name', price: 'Price', bought: 'Bought on', warmth: 'Warmth', warmth_1: 'Very light', warmth_2: 'Light', warmth_3: 'Medium', warmth_4: 'Warm', warmth_5: 'Very warm',
   rain: 'Good in the rain', rating: 'Rating', stars: '{n} out of 5', main_color: 'Main colour', 
   delete: 'Delete item', missing: 'This item is no longer in your closet',
+  log_outfit: 'Log outfit', log_for: 'Log for {d}', log_new: 'Put together a new one', log_saved: 'Or choose a saved outfit',
   duplicate_outfit: 'Duplicate outfit', duplicated: 'Duplicated. This is the copy',
   oneOutfit: '1 outfit', outfits: '{n} outfits', no_outfits: 'No outfits yet', no_outfits_body: 'Tap the plus to create one, or import your Acloset file.', outfit: 'Outfit', show_as: 'Show outfits', mode_flat: 'Flat', mode_3d: '3D', next: 'Next outfit', previous: 'Previous outfit', delete_outfit: 'Delete outfit', outfit_deleted: 'Outfit deleted', worn_in: 'Outfits with this item', no_3d: 'This device cannot show the figure', import_go: 'Add to closet', import_added: 'Added',
   day_look: 'Look of the day', another: 'Another look', spin: 'Spin it, tap to open', view_grid: 'Show as grid', view_globe: 'Show as globe', view_rail: 'Show on a rail', rail_hint: 'Swipe the rail, tap to look closer', tag_new: 'New', shelf_hint: 'Swipe for the next pair, tap for details', view_runway: 'Show as runway',
@@ -68,6 +69,7 @@ const he: Record<Key, string> = {
   details: 'פרטים', name: 'שם', price: 'מחיר', bought: 'תאריך קנייה', warmth: 'רמת חימום', warmth_1: 'קליל מאוד', warmth_2: 'קליל', warmth_3: 'בינוני', warmth_4: 'חם', warmth_5: 'חם מאוד',
   rain: 'מתאים לגשם', rating: 'דירוג', stars: '{n} מתוך 5', main_color: 'צבע ראשי', 
   delete: 'מחיקת הפריט', missing: 'הפריט כבר לא בארון',
+  log_outfit: 'רישום לוק', log_for: 'רישום ל-{d}', log_new: 'הרכבת לוק חדש', log_saved: 'או בחירה מהלוקים השמורים',
   duplicate_outfit: 'שכפול הלוק', duplicated: 'שוכפל. זה העותק',
   oneOutfit: 'לוק אחד', outfits: '{n} לוקים', no_outfits: 'עדיין אין לוקים', no_outfits_body: 'לחיצה על הפלוס יוצרת לוק, ואפשר גם לייבא קובץ מ-Acloset.', outfit: 'לוק', show_as: 'תצוגת לוקים', mode_flat: 'שטוח', mode_3d: 'תלת־ממד', next: 'הלוק הבא', previous: 'הלוק הקודם', delete_outfit: 'מחיקת הלוק', outfit_deleted: 'הלוק נמחק', worn_in: 'לוקים עם הפריט', no_3d: 'המכשיר לא יכול להציג את הדמות', import_go: 'הוספה לארון', import_added: 'נוסף',
   day_look: 'הלוק של היום', another: 'לוק אחר', spin: 'מסובבים, ולוחצים כדי לפתוח', view_grid: 'תצוגת רשת', view_globe: 'תצוגת כדור', view_rail: 'תצוגת קולב', rail_hint: 'מחליקים לאורך המוט, ולוחצים כדי להתקרב', tag_new: 'חדש', shelf_hint: 'מחליקים לזוג הבא, ולוחצים לפרטים', view_runway: 'תצוגת מסלול',
@@ -149,6 +151,7 @@ export const term = (key: Term) => terms[key][lang === 'he' ? 1 : 0];
 export const countItems = (n: number) => (n === 1 ? t('oneItem') : t('items', { n }));
 export const countOutfits = (n: number) => (n === 1 ? t('oneOutfit') : t('outfits', { n }));
 export const showDate = (d: Date) => d.toLocaleDateString(lang === 'he' ? 'he-IL' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+export const showDay = (day: string) => new Date(`${day}T12:00`).toLocaleDateString(lang === 'he' ? 'he-IL' : 'en-GB', { day: 'numeric', month: 'long' });
 export const itemTitle = (i: ClothingItem) => i.name ?? (i.subcategory ? term(i.subcategory) : i.category ? term(i.category) : t('new_items'));
 
 /** Text used by search, in both languages, so either one finds an item. */
