@@ -16,8 +16,9 @@ const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(ma
 const REACH = 6;
 
 /** Free placement: drag to move, pinch or pull the corner to size and turn. */
-export function Board({ items: all, existing }: { items: ClothingItem[]; existing?: Outfit }) {
+export function Board({ items: all, existing, first }: { items: ClothingItem[]; existing?: Outfit; /** A piece that is there from the start. */ first?: ClothingItem }) {
   const start = () => {
+    if (first) return placeAll([first]);
     const mine = existing?.itemIds.flatMap((id) => all.find((i) => i.id === id) ?? []) ?? [];
     const kept = existing?.layout?.filter((p) => mine.some((i) => i.id === p.itemId)) ?? [];
     return kept.length === mine.length ? kept : placeAll(mine);
@@ -52,8 +53,7 @@ export function Board({ items: all, existing }: { items: ClothingItem[]; existin
   const change = (id: string, patch: (p: Placed) => Partial<Placed>) =>
     setPlaced((list) => list.map((p) => {
       if (p.itemId !== id) return p;
-      const next = { ...p, ...patch(p) };
-      return { ...next, x: clamp(next.x, 0, BOARD.w), y: clamp(next.y, 0, BOARD.h), scale: clamp(next.scale, 0.3, 2.4) };
+      return { ...p, ...patch(p) };
     }));
   const remove = (id: string) => { setPlaced((list) => list.filter((p) => p.itemId !== id)); setHeld(undefined); };
   const toFront = (id: string) => setPlaced((list) => { const top = Math.max(0, ...list.map((p) => p.z)); return list.map((p) => (p.itemId === id && p.z < top ? { ...p, z: top + 1 } : p)); });
@@ -158,7 +158,7 @@ export function Board({ items: all, existing }: { items: ClothingItem[]; existin
   };
   const key = (id: string) => (e: React.KeyboardEvent) => {
     const step = { ArrowLeft: [-6, 0], ArrowRight: [6, 0], ArrowUp: [0, -6], ArrowDown: [0, 6] }[e.key];
-    if (step) { e.preventDefault(); change(id, (o) => ({ x: o.x + step[0], y: o.y + step[1] })); }
+    if (step) { e.preventDefault(); change(id, (o) => limit({ ...o, x: o.x + step[0], y: o.y + step[1] })); }
     if (e.key === 'Delete' || e.key === 'Backspace') remove(id);
   };
 

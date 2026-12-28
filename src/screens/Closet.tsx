@@ -21,7 +21,7 @@ import { Button, Chip, ChipGroup, IconButton, Photo, Sheet, toast, toggle } from
 import { isDemo } from '../ui/env';
 import { useDemo } from '../demo';
 
-const useFilters = create<{ f: Filters; set: (p: Partial<Filters>) => void }>((set) => ({
+export const useFilters = create<{ f: Filters; set: (p: Partial<Filters>) => void }>((set) => ({
   f: NO_FILTERS,
   set: (p) => set((s) => ({ f: { ...s.f, ...p } })),
 }));
@@ -73,7 +73,7 @@ export function Closet({ visible }: { visible: boolean }) {
   if (!all) return null;
 
   return (
-    <main className="mx-auto max-w-5xl pb-32">
+    <main className="mx-auto min-h-dvh max-w-5xl bg-ground pb-32">
       {items.length > 0 && <DayLook visible={visible} />}
       <header id="shelf" className={`flex items-end justify-between ps-5 pe-3 ${items.length ? 'pt-6' : 'pt-[max(20px,env(safe-area-inset-top))]'}`}>
         <div className="flex items-baseline gap-3">

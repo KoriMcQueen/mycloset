@@ -45,7 +45,7 @@ export function DayLook({ visible }: { visible: boolean }) {
   const show = (n: number) => { setMore(true); setAt((n + ideas.length) % ideas.length); };
   const word = new Date(`${now}T12:00`).toLocaleDateString(lang === 'he' ? 'he-IL' : 'en-GB', { weekday: 'long' });
   return (
-    <section aria-label={t('day_look')} className="relative overflow-hidden bg-tile text-on-tile">
+    <section data-top aria-label={t('day_look')} className="relative overflow-hidden bg-tile text-on-tile">
       <motion.div style={{ y: drift }} className="absolute inset-x-3 top-[max(20px,env(safe-area-inset-top))]"><BigWord text={word} /></motion.div>
       <div className={`relative h-[44dvh] max-h-110 ${figure ? 'mt-[max(44px,calc(env(safe-area-inset-top)+24px))]' : 'mt-[calc(max(20px,env(safe-area-inset-top))+min(26vw,150px))]'}`}>
         <AnimatePresence mode="popLayout" initial={false}>

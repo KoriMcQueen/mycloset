@@ -9,13 +9,13 @@ import { Chat } from './screens/Chat';
 import { ColorEditor } from './screens/ColorEditor';
 import { Create, EditOutfit } from './screens/Create';
 import { Closet } from './screens/Closet';
+import { Insights } from './screens/Insights';
 import { Item } from './screens/Item';
 import { NewItems } from './screens/NewItems';
 import { Outfit, Outfits } from './screens/Outfits';
 import { Options } from './screens/Options';
 import { useFigureMode } from './ui/LookMode';
 import { NavBar } from './ui/NavBar';
-import { Title } from './ui/Title';
 import { useUpdate } from './ui/useUpdate';
 import { AddMenu } from './ui/AddMenu';
 import { hasSpot, SPRING } from './ui/motion';
@@ -43,8 +43,8 @@ export function App() {
   useLayoutEffect(() => { useFigureMode.setState({ on: figure }); }, [figure]);
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--color-ground').trim());
   }, [theme]);
+  useTopColor(theme, place, isDemo);
   useEffect(() => { if (route.page !== 'closet' && route.page !== 'studio') scrollTo(0, 0); }, [place, route.page]);
   // New pages come from the side they sit on, mirrored in Hebrew.
   const last = useRef({ place, depth: depth(route), from: 0, back: false });
@@ -83,6 +83,7 @@ export function App() {
   return (
     <MotionConfig reducedMotion="user">
       {isDemo && <p ref={(el) => document.documentElement.style.setProperty('--banner', `${el?.offsetHeight ?? 0}px`)} className="bg-ink px-5 pb-2 pt-[max(8px,env(safe-area-inset-top))] text-sm text-on-ink">{t('demo')}</p>}
+      {!isDemo && <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-10 h-[max(4px,env(safe-area-inset-top))] bg-(--top)" />}
       {/* The closet stays mounted, so coming back from an item keeps the scroll position. */}
       <motion.div hidden={!onCloset} animate={closet}><KeepScroll on={onCloset}><Closet visible={onCloset} /></KeepScroll></motion.div>
       {!onCloset && (
@@ -92,9 +93,7 @@ export function App() {
       {route.page === 'create' && <Create key={route.id} way={route.id} />}
       {route.page === 'edit' && <EditOutfit key={route.id} id={route.id} />}
       {route.page === 'color' && <ColorEditor key={route.id} id={route.id} />}
-      {route.page === 'insights' && (
-        <main className="px-5 pt-[max(20px,env(safe-area-inset-top))]"><Title text={t(route.page)} /><p className="mt-5 max-w-sm text-muted">{t(`soon_${route.page}`)}</p></main>
-      )}
+      {route.page === 'insights' && <Insights />}
       {route.page === 'studio' && <Outfits />}
       {route.page === 'outfit' && <Outfit key={route.id} id={route.id} />}
       {route.page === 'item' && <Item key={route.id} id={route.id} />}
@@ -114,6 +113,30 @@ export function App() {
       )}
     </MotionConfig>
   );
+}
+
+/**
+ * Gives the phone's status bar the colour of whatever is at the top of the page, so there is no strip above it.
+ * iPhones take it from the theme colour, from the page's background or from what is fixed to the top edge, depending on their version.
+ */
+function useTopColor(theme: string, place: string, off: boolean) {
+  useLayoutEffect(() => {
+    if (off) return;
+    let last = '';
+    const read = () => {
+      const top = [...document.querySelectorAll<HTMLElement>('[data-top]')].some((el) => { const b = el.getBoundingClientRect(); return b.height > 0 && b.top <= 1 && b.bottom > 8; });
+      const color = getComputedStyle(document.documentElement).getPropertyValue(top ? '--color-tile' : '--color-ground').trim();
+      if (color === last) return;
+      last = color;
+      document.querySelector('meta[name=theme-color]')?.setAttribute('content', color);
+      document.documentElement.style.setProperty('--top', color);
+    };
+    read();
+    // The first screen may still be waiting for the closet to load.
+    const later = [60, 300, 1000].map((ms) => setTimeout(read, ms));
+    addEventListener('scroll', read, { passive: true });
+    return () => { later.forEach(clearTimeout); removeEventListener('scroll', read); };
+  }, [theme, place, off]);
 }
 
 let closetScroll = 0;

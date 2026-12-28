@@ -25,7 +25,8 @@ export function Create({ way }: { way: string }) {
   if (way === 'rows') return <Rows items={items} />;
   if (way === 'layout') return <Layout items={items} />;
   if (way === 'ideas') return <Ideas items={mine} />;
-  return <Board items={items} />;
+  // Started from one piece, as on the insights page.
+  return <Board items={items} first={way.startsWith('with-') ? items.find((i) => i.id === way.slice(5)) : undefined} />;
 }
 
 export function EditOutfit({ id }: { id: string }) {
