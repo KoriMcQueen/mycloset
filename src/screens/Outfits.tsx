@@ -1,9 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { CalendarPlus, ChevronLeft, ChevronRight, GalleryHorizontal, LayoutGrid, Pencil, Trash2 } from 'lucide-react';
+import { CalendarPlus, ChevronLeft, ChevronRight, Copy, GalleryHorizontal, LayoutGrid, Pencil, Trash2 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { create } from 'zustand';
-import { db } from '../db';
+import { db, uid } from '../db';
 import { countOutfits, itemTitle, t, useLang, vibeName } from '../i18n';
 import { vibeFor } from '../lib/vibe';
 import { coming, go, goBack } from '../nav';
@@ -15,7 +15,7 @@ import { Runway } from '../ui/Runway';
 import { Title } from '../ui/Title';
 import { WearSheet } from './Calendar';
 import { arriveBox, followLight, hasSpot, leaveBox, revealFrom, RollingText, SwapIcon } from '../ui/motion';
-import { IconButton, PageHeader, Photo, toast } from '../ui/parts';
+import { IconButton, done, PageHeader, Photo, toast } from '../ui/parts';
 
 /** Outfits in the order they came in, with the items that are still in the closet. */
 function useOutfits() {
@@ -112,6 +112,14 @@ export function Outfit({ id }: { id: string }) {
     arriveBox(boardIn(box.current), id);
     return () => leaveBox(boardIn(box.current), id);
   }, [ready, id]);
+  const tools = useRef<HTMLElement>(null);
+  // Messages stand above the row of tools, which is what comes next after a copy.
+  useEffect(() => {
+    if (!tools.current) return;
+    const root = document.documentElement.style;
+    root.setProperty('--toast', `calc(${Math.round(innerHeight - tools.current.getBoundingClientRect().top - scrollY + 10)}px - env(safe-area-inset-bottom))`);
+    return () => { root.removeProperty('--toast'); };
+  }, [ready, id, figure]);
   if (!all) return null;
   const at = all.findIndex((o) => o.outfit.id === id);
   if (at < 0) return <main><PageHeader title={t('outfit')} /></main>;
@@ -122,6 +130,17 @@ export function Outfit({ id }: { id: string }) {
   const rtl = lang === 'he' ? -1 : 1;
   // Past the first and the last outfit the swipe barely gives.
   const give = (to: number) => (all[to] ? 0.7 : 0.12);
+  const duplicate = async () => {
+    // The copy stands right before the one it came from, and opens, ready to be changed.
+    const copy: OutfitRow = { ...structuredClone(outfit), id: uid(), importRef: undefined, createdAt: outfit.createdAt + 0.5, updatedAt: Date.now() };
+    await db.outfits.add(copy);
+    coming.side = 1;
+    location.replace(`#outfit-${copy.id}`);
+    done(t('duplicated'), () => {
+      if (location.hash.endsWith(copy.id)) location.replace(`#outfit-${id}`);
+      void db.outfits.delete(copy.id);
+    });
+  };
   const remove = () => {
     void db.outfits.update(id, { deletedAt: Date.now(), updatedAt: Date.now() });
     goBack('studio');
@@ -156,10 +175,11 @@ export function Outfit({ id }: { id: string }) {
         </ul>
         <Figure key={id} outfitId={id} items={items} word={(find(items, 'outerwear') ?? find(items, 'top'))?.brand} className="h-[74dvh]" />
       </div>}
-      <footer className="flex items-center justify-between px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2">
+      <footer ref={tools} className="flex items-center justify-between px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2">
         <IconButton label={t('previous')} disabled={at === 0} className="disabled:opacity-30" onClick={() => show(at - 1)}><Prev size={24} /></IconButton>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           <IconButton label={t('edit_outfit')} onClick={() => go(`edit-${id}`)}><Pencil size={20} /></IconButton>
+          <IconButton label={t('duplicate_outfit')} onClick={() => void duplicate()}><Copy size={20} /></IconButton>
           <IconButton label={t('add_to_calendar')} onClick={() => setWearing(true)}><CalendarPlus size={21} /></IconButton>
           <IconButton label={t('delete_outfit')} onClick={remove}><Trash2 size={20} /></IconButton>
         </div>
