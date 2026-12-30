@@ -1,12 +1,13 @@
 import { db, newItem, packImage, saveSettings, uid, unpackImage } from '../db';
 import {
   CATEGORIES, COLORS, CURRENCIES, SEASONS, STYLES, SUBCATEGORIES,
-  type Base, type CalendarLog, type ClothingItem, type ItemColor, type Outfit, type Placed, type StoredImage,
+  type Base, type CalendarLog, type ClothingItem, type Inspiration, type ItemColor, type Outfit, type Piece, type Placed, type StoredImage,
 } from '../types';
 import { TINY } from './photos';
 import { LOOK } from '../look/figure';
 import { extractColors } from './color';
 import { finishImage, normalizePhoto } from './image';
+import { storePicture } from './inspo';
 import { processQueue } from './upload';
 import { VIBES } from './vibe';
 import { openZip, writeZip } from './zip';
@@ -21,6 +22,8 @@ interface Manifest {
   outfits: Base[];
   logs: Base[];
   trips: Base[];
+  /** Missing from files made before there were any. */
+  inspirations?: Inspiration[];
   /** Image id to path inside the zip. */
   images: Record<string, string>;
 }
@@ -32,7 +35,7 @@ export async function createBackup(onProgress: (ratio: number) => void): Promise
   const manifest: Manifest = {
     format: FORMAT, version: VERSION,
     items: live(await db.items.toArray()), outfits: live(await db.outfits.toArray()),
-    logs: live(await db.logs.toArray()), trips: live(await db.trips.toArray()), images: {},
+    logs: live(await db.logs.toArray()), trips: live(await db.trips.toArray()), inspirations: live(await db.inspirations.toArray()), images: {},
   };
   const ids = ((await db.images.toCollection().primaryKeys()) as string[]).filter((id) => !id.startsWith(LOOK) && !id.startsWith(TINY));
   async function* files() {
@@ -148,6 +151,22 @@ export function cleanLog(raw: Record<string, unknown>): CalendarLog | undefined 
   return { id, wornOn, itemIds, outfitId: text(raw.outfitId), note: text(raw.note), createdAt: num(raw.createdAt, 0, 1e14) ?? Date.now(), updatedAt: num(raw.updatedAt, 0, 1e14) ?? Date.now() };
 }
 
+export function cleanInspiration(raw: Record<string, unknown>): Inspiration | undefined {
+  const [id, imageId] = [text(raw.id), text(raw.imageId)];
+  if (!id || !imageId) return undefined;
+  const pieces = (Array.isArray(raw.pieces) ? raw.pieces : []).slice(0, 40).flatMap((p): Piece[] => {
+    const category = pick(CATEGORIES, p?.category);
+    const subcategory = category && pick(SUBCATEGORIES[category] as readonly Piece['subcategory'][], p.subcategory);
+    const [x, y, color, hex] = [share(p?.x), share(p?.y), pick(COLORS, p?.color), isHex(p?.hex)];
+    if (!category || !subcategory || x === undefined || y === undefined || !color || !hex) return [];
+    return [{ id: text(p.id) ?? uid(), x, y, category, subcategory, color, hex, itemId: p.itemId === '' ? '' : text(p.itemId), wishId: text(p.wishId) }];
+  });
+  return {
+    id, imageId, thumbId: text(raw.thumbId), pieces, outfitId: text(raw.outfitId), ratio: num(raw.ratio, 0.2, 5) ?? 0.7,
+    createdAt: num(raw.createdAt, 0, 1e14) ?? Date.now(), updatedAt: num(raw.updatedAt, 0, 1e14) ?? Date.now(),
+  };
+}
+
 export interface PendingImport {
   fresh: ClothingItem[];
   existing: number;
@@ -184,6 +203,9 @@ export async function prepareImport(read: Read): Promise<PendingImport> {
     return clean ? fresh.flatMap((r): Base[] => { const row = clean(r as unknown as Record<string, unknown>); return row ? [row] : []; }) : fresh;
   }));
 
+  const seen = new Set(live(await db.inspirations.toArray()).map((i) => i.id));
+  const pictures = (Array.isArray(raw.inspirations) ? raw.inspirations : []).flatMap((r) => cleanInspiration((r ?? {}) as unknown as Record<string, unknown>) ?? []).filter((i) => !seen.has(i.id));
+
   const photo = async (id: string | undefined) => {
     const path = id ? raw.images?.[id] : undefined;
     const data = path ? await read(path) : undefined;
@@ -193,7 +215,7 @@ export async function prepareImport(read: Read): Promise<PendingImport> {
   return {
     fresh,
     existing: items.length - fresh.length,
-    other: rows.reduce((n, r) => n + r.length, 0),
+    other: rows.reduce((n, r) => n + r.length, pictures.length),
     photo,
     async save(chosen, onProgress) {
       void navigator.storage?.persist?.().catch(() => false);
@@ -203,6 +225,15 @@ export async function prepareImport(read: Read): Promise<PendingImport> {
       // Outfits and days first: they are small, and show as soon as their clothes arrive.
       for (const [t, [, table]] of tables.entries()) await (table as { bulkPut(r: unknown[]): Promise<unknown> }).bulkPut(rows[t]);
       let failed = 0;
+      for (const p of pictures) {
+        try {
+          const image = await photo(p.imageId);
+          if (image) await storePicture(p, image);
+        } catch (e) {
+          if (e instanceof Error && /quota/i.test(e.name + e.message)) throw e;
+          console.warn('Picture not imported', e);
+        }
+      }
       // Many at a time: a write for each item is slow on a phone, and leaves half a closet when it is cut off.
       for (let from = 0; from < list.length; from += BATCH) {
         const some = list.slice(from, from + BATCH);

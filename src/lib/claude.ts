@@ -1,4 +1,4 @@
-import type { ClothingItem } from '../types';
+import { CATEGORIES, COLORS, SUBCATEGORIES, type ClothingItem } from '../types';
 import type { Day } from './weather';
 
 const MODEL = 'claude-haiku-5-5';
@@ -56,4 +56,44 @@ export async function askClaude({ key, items, turns, day, lang, recent, nos }: {
   });
   if (!res.ok) throw new Error(res.status === 401 || res.status === 403 ? 'ai-key' : res.status === 429 || res.status === 529 ? 'ai-busy' : res.status === 400 && /credit/i.test(await res.text()) ? 'ai-credit' : `ai-${res.status}`);
   return readAnswer(await res.json(), items);
+}
+
+const FIND = {
+  name: 'list_clothes',
+  description: 'Lists the clothes in the picture.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      clothes: {
+        type: 'array', maxItems: 14,
+        items: {
+          type: 'object',
+          properties: {
+            kind: { type: 'string', enum: CATEGORIES.flatMap((c) => SUBCATEGORIES[c] as readonly string[]) },
+            color: { type: 'string', enum: COLORS, description: 'Main colour of the cloth.' },
+            x: { type: 'number', description: 'Middle of a plain part of the piece, from 0 at the left edge to 1 at the right.' },
+            y: { type: 'number', description: 'The same, from 0 at the top to 1 at the bottom.' },
+          },
+          required: ['kind', 'color', 'x', 'y'],
+        },
+      },
+    },
+    required: ['clothes'],
+  },
+} as const;
+
+/** What is worn in a picture. The answer still has to be checked. */
+export async function askPicture(key: string, jpeg: string): Promise<unknown> {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    signal: AbortSignal.timeout(60_000),
+    headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+    body: JSON.stringify({
+      model: MODEL, max_tokens: 2000, tools: [FIND],
+      system: 'You catalogue outfits for a closet app. Call list_clothes with every garment, pair of shoes, bag and accessory of the outfit. When the same piece appears both folded and worn, list it once, where it is seen best. Leave out plants, books, perfume, bags of shops and text.',
+      messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: jpeg } }, { type: 'text', text: 'List the clothes of this outfit.' }] }],
+    }),
+  });
+  if (!res.ok) throw new Error(`ai-${res.status}`);
+  return res.json();
 }

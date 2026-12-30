@@ -10,6 +10,7 @@ import { ColorEditor } from './screens/ColorEditor';
 import { Create, EditOutfit } from './screens/Create';
 import { Closet } from './screens/Closet';
 import { Insights } from './screens/Insights';
+import { Inspo } from './screens/Inspo';
 import { Item } from './screens/Item';
 import { NewItems } from './screens/NewItems';
 import { Outfit, Outfits } from './screens/Outfits';
@@ -96,6 +97,7 @@ export function App() {
       {route.page === 'insights' && <Insights />}
       {route.page === 'studio' && <Outfits />}
       {route.page === 'outfit' && <Outfit key={route.id} id={route.id} />}
+      {route.page === 'inspo' && <Inspo key={route.id} id={route.id} />}
       {route.page === 'item' && <Item key={route.id} id={route.id} />}
       {route.page === 'new' && <NewItems />}
       {route.page === 'options' && <Options />}

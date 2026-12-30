@@ -6,15 +6,12 @@ import { itemTitle, t, term, useLang } from '../i18n';
 import { retryItem, useOriginal } from '../lib/upload';
 import { go, goBack } from '../nav';
 import { WornIn } from './Outfits';
+import { SWATCH } from '../lib/color';
 import { COLORS, CURRENCIES, SEASONS, STYLES, type ClothingItem, type ColorName, type Currency } from '../types';
 import { arriveAt, leaveFrom, pulse } from '../ui/motion';
 import { BrandInput, CategoryChips, TextInput, TypeSelect } from '../ui/ItemFields';
 import { Button, Chip, ChipGroup, Field, IconButton, PageHeader, Photo, done, toast, toggle } from '../ui/parts';
 
-export const SWATCH: Record<ColorName, string> = {
-  black: '#17181a', gray: '#8d8f94', white: '#fafafa', beige: '#d8c7a9', brown: '#5f4636', burgundy: '#5c1524', red: '#b7262b', pink: '#e8a7b5',
-  orange: '#d9682a', yellow: '#efd26b', olive: '#6b6a3b', green: '#2f6b46', lightblue: '#a9c8ee', blue: '#2f5fa8', navy: '#1f2747', purple: '#6a4c93',
-};
 
 export function Item({ id }: { id: string }) {
   useLang();

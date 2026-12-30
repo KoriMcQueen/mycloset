@@ -15,6 +15,7 @@ import { Runway } from '../ui/Runway';
 import { Title } from '../ui/Title';
 import { WearSheet } from './Calendar';
 import { arriveBox, followLight, hasSpot, leaveBox, revealFrom, RollingText, SwapIcon } from '../ui/motion';
+import { AddPictures, usePictures, Wall } from './Inspo';
 import { IconButton, done, PageHeader, Photo, toast } from '../ui/parts';
 
 /** Outfits in the order they came in, with the items that are still in the closet. */
@@ -33,7 +34,7 @@ export const useLooks = () => useOutfits()?.map((o) => ({ ...o, title: outfitTit
 const outfitTitle = (outfit: OutfitRow, items: ClothingItem[]) => outfit.name ?? vibeName(vibeFor(outfit, items));
 
 const find = (items: ClothingItem[], category: ClothingItem['category']) => items.find((i) => i.category === category);
-const useView = create<{ view: 'runway' | 'grid' }>(() => ({ view: 'grid' }));
+export const useView = create<{ view: 'runway' | 'grid'; side: 'mine' | 'inspo' }>(() => ({ view: 'grid', side: 'mine' }));
 
 let scrolled = 0;
 const boardIn = (el: Element | null | undefined) => el?.querySelector<HTMLElement>('[data-board]');
@@ -41,7 +42,8 @@ const boardIn = (el: Element | null | undefined) => el?.querySelector<HTMLElemen
 export function Outfits() {
   useLang();
   const all = useLooks();
-  const { view } = useView();
+  const { view, side } = useView();
+  const mine = side === 'mine';
   const { on: figure } = useFigureMode();
   const list = useRef<HTMLDivElement>(null);
   const ready = !!all;
@@ -58,23 +60,32 @@ export function Outfits() {
     addEventListener('scroll', track, { passive: true });
     return () => removeEventListener('scroll', track);
   }, [ready]);
+  const pictures = usePictures();
   if (!all) return null;
   return (
     <main className="mx-auto max-w-5xl pb-32 pt-[max(20px,env(safe-area-inset-top))]">
       <header className="flex items-end justify-between ps-5 pe-3">
         <div className="flex items-baseline gap-3">
           <Title text={t('studio')} />
-          {all.length > 0 && <RollingText className="text-muted" text={countOutfits(all.length)} />}
+          {mine ? all.length > 0 && <RollingText className="text-muted" text={countOutfits(all.length)} /> : !!pictures?.length && <RollingText className="text-muted" text={t('pictures', { n: pictures.length })} />}
         </div>
-        {all.length > 0 && (
+        {!mine ? <AddPictures /> : all.length > 0 && (
           <IconButton label={t(view === 'runway' ? 'view_grid' : 'view_runway')} onClick={(e) => { const at = { x: e.clientX, y: e.clientY }; useView.setState({ view: view === 'runway' ? 'grid' : 'runway' }); requestAnimationFrame(() => revealFrom(list.current, at)); }}>
             <SwapIcon id={view}>{view === 'runway' ? <LayoutGrid size={22} /> : <GalleryHorizontal size={22} />}</SwapIcon>
           </IconButton>
         )}
       </header>
-      {all.length > 0 && <div className="flex px-5 pt-4"><LookMode /></div>}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-4">
+        <div role="group" aria-label={t('studio')} className="flex shrink-0 rounded-full border border-line bg-card p-0.5 text-sm">
+          {(['mine', 'inspo'] as const).map((s) => (
+            <button key={s} type="button" aria-pressed={side === s} onClick={() => useView.setState({ side: s })}
+              className={`min-h-10 rounded-full px-3.5 transition-colors ${side === s ? 'bg-ink font-semibold text-on-ink' : 'text-muted'}`}>{t(s)}</button>
+          ))}
+        </div>
+        {mine && all.length > 0 && <LookMode />}
+      </div>
       <div ref={list}>
-      {all.length && view === 'runway' ? <Runway looks={all} onOpen={(id) => go(`outfit-${id}`)} /> : all.length ? (
+      {!mine ? <Wall pictures={pictures} /> : all.length && view === 'runway' ? <Runway looks={all} onOpen={(id) => go(`outfit-${id}`)} /> : all.length ? (
         <ul className="mt-6 grid grid-cols-2 gap-x-2 gap-y-6 px-2 sm:grid-cols-3 md:grid-cols-4">
           {all.map(({ outfit, items, title }) => (
             <li key={outfit.id}>
@@ -148,7 +159,7 @@ export function Outfit({ id }: { id: string }) {
   };
   return (
     <main className="mx-auto max-w-xl">
-      <PageHeader title={outfitTitle(outfit, items)}><LookMode /></PageHeader>
+      <PageHeader title={outfitTitle(outfit, items)}><MadeAfter outfitId={id} /><LookMode /></PageHeader>
       {!figure ? (
         <div className="overflow-hidden bg-tile text-on-tile">
           <motion.div ref={stage} drag="x" dragDirectionLock dragSnapToOrigin dragConstraints={{ left: 0, right: 0 }} dragElastic={{ left: give(at + rtl), right: give(at - rtl) }}
@@ -187,6 +198,16 @@ export function Outfit({ id }: { id: string }) {
       </footer>
       {wearing && <WearSheet outfit={outfit} items={items} onClose={() => setWearing(false)} />}
     </main>
+  );
+}
+
+/** The picture the outfit was made after. */
+function MadeAfter({ outfitId }: { outfitId: string }) {
+  const from = usePictures()?.find((p) => p.outfitId === outfitId);
+  return from && (
+    <button type="button" aria-label={t('inspo')} onClick={() => go(`inspo-${from.id}`)} className="me-2 grid size-11 shrink-0 place-items-center">
+      <Photo id={from.thumbId} alt="" className="size-10 rounded-full object-cover! object-[center_20%]" />
+    </button>
   );
 }
 

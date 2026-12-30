@@ -111,6 +111,32 @@ export interface Outfit extends Base {
 
 export interface Placed { itemId: string; x: number; y: number; scale: number; rotation: number; z: number }
 
+/** A picture of an outfit worth copying, and the clothes marked in it. */
+export interface Inspiration extends Base {
+  imageId?: string;
+  thumbId?: string;
+  /** Width against height, so the wall does not jump while pictures load. */
+  ratio: number;
+  pieces: Piece[];
+  /** The outfit made after it. */
+  outfitId?: string;
+}
+
+export interface Piece {
+  id: string;
+  /** Where it was tapped, as a share of the picture. */
+  x: number;
+  y: number;
+  category: Category;
+  subcategory: Subcategory;
+  color: ColorName;
+  hex: string;
+  /** Chosen from the closet. Empty when left out on purpose, missing while the closest one stands in. */
+  itemId?: string;
+  /** What was added to the wishlist for it. */
+  wishId?: string;
+}
+
 export interface CalendarLog extends Base {
   wornOn: string;
   outfitId?: string;
