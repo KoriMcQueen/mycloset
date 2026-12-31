@@ -1,12 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { CalendarPlus, ChevronLeft, ChevronRight, Copy, GalleryHorizontal, LayoutGrid, Pencil, Trash2 } from 'lucide-react';
-import { motion } from 'motion/react';
+import { CalendarPlus, Copy, GalleryHorizontal, LayoutGrid, Pencil, Trash2 } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { create } from 'zustand';
 import { db, uid } from '../db';
 import { countOutfits, itemTitle, t, useLang, vibeName } from '../i18n';
 import { vibeFor } from '../lib/vibe';
-import { coming, go, goBack } from '../nav';
+import { go, goBack } from '../nav';
 import type { ClothingItem, Outfit as OutfitRow } from '../types';
 import { Figure, LookPhoto } from '../ui/Figure';
 import { FlatLook } from '../ui/FlatLook';
@@ -17,6 +16,7 @@ import { WearSheet } from './Calendar';
 import { arriveBox, followLight, hasSpot, leaveBox, revealFrom, RollingText, SwapIcon } from '../ui/motion';
 import { AddPictures, usePictures, Wall } from './Inspo';
 import { IconButton, done, PageHeader, Photo, toast } from '../ui/parts';
+import { useFeed } from '../ui/useFeed';
 
 /** Outfits in the order they came in, with the items that are still in the closet. */
 function useOutfits() {
@@ -109,20 +109,23 @@ export function Outfits() {
   );
 }
 
-export function Outfit({ id }: { id: string }) {
-  const lang = useLang();
+export function Outfit({ id: start }: { id: string }) {
+  useLang();
   const { on: figure } = useFigureMode();
   const [wearing, setWearing] = useState(false);
   const all = useOutfits();
-  const stage = useRef<HTMLDivElement>(null);
-  const swiped = useRef(false);
+  const { at, rest, list, show, feed } = useFeed('outfit', all?.map((o) => o.outfit.id), start);
   const ready = !!all;
+  const now = useRef({ at, id: start });
+  now.current = { at, id: all?.[at]?.outfit.id ?? start };
   useLayoutEffect(() => {
     if (!ready) return;
-    const box = stage;
-    arriveBox(boardIn(box.current), id);
-    return () => leaveBox(boardIn(box.current), id);
-  }, [ready, id]);
+    const rows = list.current;
+    const board = () => boardIn(rows?.children[now.current.at]);
+    arriveBox(board(), start);
+    return () => leaveBox(board(), now.current.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
   const tools = useRef<HTMLElement>(null);
   // Messages stand above the row of tools, which is what comes next after a copy.
   useEffect(() => {
@@ -130,74 +133,63 @@ export function Outfit({ id }: { id: string }) {
     const root = document.documentElement.style;
     root.setProperty('--toast', `calc(${Math.round(innerHeight - tools.current.getBoundingClientRect().top - scrollY + 10)}px - env(safe-area-inset-bottom))`);
     return () => { root.removeProperty('--toast'); };
-  }, [ready, id, figure]);
+  }, [ready]);
   if (!all) return null;
-  const at = all.findIndex((o) => o.outfit.id === id);
-  if (at < 0) return <main><PageHeader title={t('outfit')} /></main>;
+  if (!all[at]) return <main><PageHeader title={t('outfit')} /></main>;
   const { outfit, items } = all[at];
-  const [Prev, Next] = lang === 'he' ? [ChevronRight, ChevronLeft] : [ChevronLeft, ChevronRight];
-  // Replaces the address, so Back returns to the grid and not through every look.
-  const show = (to: number) => { coming.side = Math.sign(to - at); location.replace(`#outfit-${all[to].outfit.id}`); };
-  const rtl = lang === 'he' ? -1 : 1;
-  // Past the first and the last outfit the swipe barely gives.
-  const give = (to: number) => (all[to] ? 0.7 : 0.12);
+  const { id } = outfit;
   const duplicate = async () => {
     // The copy stands right before the one it came from, and opens, ready to be changed.
     const copy: OutfitRow = { ...structuredClone(outfit), id: uid(), importRef: undefined, createdAt: outfit.createdAt + 0.5, updatedAt: Date.now() };
+    show(copy.id);
     await db.outfits.add(copy);
-    coming.side = 1;
-    location.replace(`#outfit-${copy.id}`);
-    done(t('duplicated'), () => {
-      if (location.hash.endsWith(copy.id)) location.replace(`#outfit-${id}`);
-      void db.outfits.delete(copy.id);
-    });
+    done(t('duplicated'), () => void db.outfits.delete(copy.id));
   };
   const remove = () => {
     void db.outfits.update(id, { deletedAt: Date.now(), updatedAt: Date.now() });
-    goBack('studio');
-    toast(t('outfit_deleted'), () => void db.outfits.update(id, { deletedAt: undefined, updatedAt: Date.now() }));
+    if (all.length === 1) goBack('studio');
+    toast(t('outfit_deleted'), () => { show(id); void db.outfits.update(id, { deletedAt: undefined, updatedAt: Date.now() }); });
   };
   return (
-    <main className="mx-auto max-w-xl">
+    <main className="mx-auto flex h-[calc(100dvh-var(--banner,0px))] max-w-xl flex-col">
       <PageHeader title={outfitTitle(outfit, items)}><LookMode /></PageHeader>
-      {!figure ? (
-        <div className="overflow-hidden bg-tile text-on-tile">
-          <motion.div ref={stage} drag="x" dragDirectionLock dragSnapToOrigin dragConstraints={{ left: 0, right: 0 }} dragElastic={{ left: give(at + rtl), right: give(at - rtl) }}
-            onDragStart={() => { swiped.current = true; }}
-            onDragEnd={(_, { offset, velocity }) => {
-              setTimeout(() => { swiped.current = false; }, 50);
-              const to = at + (offset.x < 0 ? 1 : -1) * rtl;
-              if (all[to] && (Math.abs(offset.x) > 70 || Math.abs(velocity.x) > 450)) show(to);
-            }}
-            onClickCapture={(e) => { if (swiped.current) { e.preventDefault(); e.stopPropagation(); } }}>
-            <FlatLook items={items} layout={outfit.layout} onOpen={(i) => go(`item-${i.id}`)} className="h-[74dvh]" />
-          </motion.div>
-        </div>
-      ) : <div className="grid h-[76dvh] grid-cols-[24%_1fr] bg-tile text-on-tile">
-        {/* The pieces on their own, beside the look they make. */}
-        <ul className="flex flex-col justify-evenly gap-1 py-4 ps-3">
-          {items.map((i) => (
-            <li key={i.id} className="min-h-0">
-              <button type="button" aria-label={[i.brand, itemTitle(i)].filter(Boolean).join(' ')} onClick={() => go(`item-${i.id}`)} className="block w-full">
-                <Photo id={i.thumbId} alt="" className={`mx-auto block w-full ${items.length > 7 ? 'h-[7.2dvh]' : 'h-[9.5dvh]'}`} />
-              </button>
-            </li>
-          ))}
-        </ul>
-        <Figure key={id} outfitId={id} items={items} word={(find(items, 'outerwear') ?? find(items, 'top'))?.brand} className="h-[74dvh]" />
-      </div>}
-      <footer ref={tools} className="flex items-center justify-between px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2">
-        <IconButton label={t('previous')} disabled={at === 0} className="disabled:opacity-30" onClick={() => show(at - 1)}><Prev size={24} /></IconButton>
-        <div className="flex items-center gap-2">
-          <IconButton label={t('edit_outfit')} onClick={() => go(`edit-${id}`)}><Pencil size={20} /></IconButton>
-          <IconButton label={t('duplicate_outfit')} onClick={() => void duplicate()}><Copy size={20} /></IconButton>
-          <IconButton label={t('add_to_calendar')} onClick={() => setWearing(true)}><CalendarPlus size={21} /></IconButton>
-          <IconButton label={t('delete_outfit')} onClick={remove}><Trash2 size={20} /></IconButton>
-        </div>
-        <IconButton label={t('next')} disabled={at === all.length - 1} className="disabled:opacity-30" onClick={() => show(at + 1)}><Next size={24} /></IconButton>
+      <ul {...feed}>
+        {all.map((o, n) => (
+          <li key={o.outfit.id} className="h-[calc(100%-32px)] snap-start pb-2 last:h-full">
+            {/* Far outfits wait, so a long list stays light. */}
+            <div className="h-full overflow-hidden bg-tile text-on-tile">{Math.abs(n - at) < 3 && (figure
+              ? <Dressed id={o.outfit.id} items={o.items} live={o.outfit.id === rest} />
+              : <FlatLook small={Math.abs(n - at) > 1} items={o.items} layout={o.outfit.layout} onOpen={(i) => go(`item-${i.id}`)} className="h-full" />)}
+            </div>
+          </li>
+        ))}
+      </ul>
+      <footer ref={tools} className="flex items-center justify-evenly px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-1">
+        <IconButton label={t('edit_outfit')} onClick={() => go(`edit-${id}`)}><Pencil size={20} /></IconButton>
+        <IconButton label={t('duplicate_outfit')} onClick={() => void duplicate()}><Copy size={20} /></IconButton>
+        <IconButton label={t('add_to_calendar')} onClick={() => setWearing(true)}><CalendarPlus size={21} /></IconButton>
+        <IconButton label={t('delete_outfit')} onClick={remove}><Trash2 size={20} /></IconButton>
       </footer>
       {wearing && <WearSheet outfit={outfit} items={items} onClose={() => setWearing(false)} />}
     </main>
+  );
+}
+
+/** The pieces on their own, beside the look they make. Only the outfit in view gets the figure that turns, the others a still of it. */
+function Dressed({ id, items, live }: { id: string; items: ClothingItem[]; live: boolean }) {
+  return (
+    <div className="grid h-full grid-cols-[24%_1fr]">
+      <ul className="flex min-h-0 flex-col justify-evenly gap-1 py-4 ps-3">
+        {items.map((i) => (
+          <li key={i.id} className="min-h-0">
+            <button type="button" aria-label={[i.brand, itemTitle(i)].filter(Boolean).join(' ')} onClick={() => go(`item-${i.id}`)} className="block w-full">
+              <Photo id={i.thumbId} alt="" className={`mx-auto block w-full ${items.length > 7 ? 'h-[7.2dvh]' : 'h-[9.5dvh]'}`} />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {live ? <Figure outfitId={id} items={items} word={(find(items, 'outerwear') ?? find(items, 'top'))?.brand} className="h-full min-h-0" /> : <LookPhoto outfitId={id} items={items} className="h-full min-h-0" />}
+    </div>
   );
 }
 

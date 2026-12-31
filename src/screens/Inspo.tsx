@@ -1,12 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ImagePlus, Trash2 } from 'lucide-react';
-import { useLayoutEffect, useRef, useState } from 'react';
 import { db } from '../db';
 import { t, useLang } from '../i18n';
 import { addPictures } from '../lib/inspo';
 import { go, goBack } from '../nav';
 import type { Inspiration } from '../types';
 import { IconButton, PageHeader, Photo, toast } from '../ui/parts';
+import { useFeed } from '../ui/useFeed';
 
 export const usePictures = () => useLiveQuery(async () => (await db.inspirations.toArray()).filter((i) => !i.deletedAt).sort((a, b) => b.createdAt - a.createdAt));
 
@@ -51,40 +51,28 @@ export function Wall({ pictures }: { pictures?: Inspiration[] }) {
 export function Inspo({ id }: { id: string }) {
   useLang();
   const pictures = usePictures();
-  const list = useRef<HTMLUListElement>(null);
-  const [at, setAt] = useState<number>();
-  const ready = !!pictures;
-  useLayoutEffect(() => {
-    if (!ready) return;
-    const first = Math.max(0, pictures.findIndex((p) => p.id === id));
-    const row = list.current?.children[first] as HTMLElement | undefined;
-    if (row) list.current!.scrollTop = first * row.offsetHeight;
-    setAt(first);
-    // Only where it opens. From there on the finger decides.
-  }, [ready]);
+  const { at, feed, show } = useFeed('inspo', pictures?.map((p) => p.id), id);
   if (!pictures) return null;
-  const now = Math.min(at ?? 0, pictures.length - 1);
-  const shown = pictures[now];
+  const shown = pictures[at];
   if (!shown) return <main><PageHeader title={t('inspo')} /></main>;
   const remove = () => {
     void db.inspirations.update(shown.id, { deletedAt: Date.now() });
     if (pictures.length === 1) goBack('studio');
-    toast(t('inspo_deleted'), () => void db.inspirations.update(shown.id, { deletedAt: undefined }));
+    toast(t('inspo_deleted'), () => { show(shown.id); void db.inspirations.update(shown.id, { deletedAt: undefined }); });
   };
   return (
     <main className="mx-auto flex h-[calc(100dvh-var(--banner,0px))] max-w-xl flex-col">
       <PageHeader title={t('inspo')}>
-        <span dir="ltr" className="px-2 text-muted tabular-nums">{now + 1} / {pictures.length}</span>
+        <span dir="ltr" className="px-2 text-muted tabular-nums">{at + 1} / {pictures.length}</span>
         <IconButton label={t('delete_picture')} onClick={remove}><Trash2 size={20} /></IconButton>
       </PageHeader>
-      <ul ref={list} onScroll={(e) => { const row = e.currentTarget.firstElementChild as HTMLElement | null; if (row) setAt(Math.round(e.currentTarget.scrollTop / row.offsetHeight)); }}
-        className="min-h-0 flex-1 snap-y snap-mandatory overflow-y-auto overscroll-contain [scrollbar-width:none]">
+      <ul {...feed}>
         {pictures.map((p, n) => (
           <li key={p.id} className="flex h-[calc(100%-40px)] snap-start items-center justify-center px-2 py-1 last:h-full">
             <div className="grid size-full place-items-center [container-type:size]">
               <div style={{ aspectRatio: p.ratio, width: `min(100cqw, ${p.ratio} * 100cqh)` }} className="overflow-hidden rounded bg-tile">
                 {/* Far pictures wait, so a long list stays light. */}
-                {at !== undefined && Math.abs(n - now) < 3 && <Photo id={p.imageId} alt={t('inspo')} className="block size-full" />}
+                {Math.abs(n - at) < 3 && <Photo id={p.imageId} alt={t('inspo')} className="block size-full" />}
               </div>
             </div>
           </li>

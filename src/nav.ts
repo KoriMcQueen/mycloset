@@ -13,16 +13,18 @@ const parse = (hash: string): Route => {
   return { page: ([...TABS, 'new', 'options', 'chat'] as const).find((p) => p === name) ?? 'closet' };
 };
 
-/** Which side the next page comes from, when its place in the app does not tell. */
-export const coming = { side: 0 };
-
 let moves = 0;
+/** The address the app shows. It is kept apart from the real one, which `renamePage` changes quietly. */
+let shown = globalThis.location?.hash ?? '';
+globalThis.addEventListener?.('hashchange', () => { shown = location.hash; });
 const subscribe = (l: () => void) => {
   addEventListener('hashchange', l);
   return () => removeEventListener('hashchange', l);
 };
 
-export const useRoute = () => parse(useSyncExternalStore(subscribe, () => location.hash));
+export const useRoute = () => parse(useSyncExternalStore(subscribe, () => shown));
+/** Changes what the current page is called, for when the person comes back to it. The page itself stays. */
+export const renamePage = (to: string) => history.replaceState(history.state, '', `#${to}`);
 export const go = (to: string) => { moves++; location.hash = to; };
 export const goBack = (fallback = 'closet') => {
   if (moves > 0) { moves--; history.back(); } else location.replace(`#${fallback}`);

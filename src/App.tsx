@@ -3,7 +3,7 @@ import { motion, MotionConfig, useAnimationControls } from 'motion/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { db, DEFAULT_SETTINGS } from './db';
 import { setLang, t, useLang } from './i18n';
-import { coming, TABS, useRoute, type Route, type Tab } from './nav';
+import { TABS, useRoute, type Route, type Tab } from './nav';
 import { Calendar } from './screens/Calendar';
 import { Chat } from './screens/Chat';
 import { ColorEditor } from './screens/ColorEditor';
@@ -50,8 +50,7 @@ export function App() {
   // New pages come from the side they sit on, mirrored in Hebrew.
   const last = useRef({ place, depth: depth(route), from: 0, back: false });
   if (last.current.place !== place) {
-    const side = coming.side || Math.sign(depth(route) - last.current.depth) || 1;
-    coming.side = 0;
+    const side = Math.sign(depth(route) - last.current.depth) || 1;
     last.current = { place, depth: depth(route), from: side * (lang === 'he' ? -56 : 56), back: last.current.place.startsWith('outfit-') };
   }
   const { from } = last.current;
