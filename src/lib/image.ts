@@ -41,10 +41,10 @@ export async function normalizePhoto(file: Blob): Promise<{ blob: Blob; clean: b
   return { blob: await (clean ? encodeCutout(canvas) : encode(canvas, 'image/jpeg')), clean };
 }
 
-/** A part of a picture, or all of it, no larger than `max`. The box is given as shares of the picture. */
-export async function cropPhoto(blob: Blob, max: number, box = { x: 0, y: 0, w: 1, h: 1 }): Promise<{ blob: Blob; ratio: number }> {
+/** A whole picture, no larger than `max`. */
+export async function shrinkPhoto(blob: Blob, max: number): Promise<{ blob: Blob; ratio: number }> {
   const bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' });
-  const { canvas } = draw(bitmap, { x: box.x * bitmap.width, y: box.y * bitmap.height, w: box.w * bitmap.width, h: box.h * bitmap.height }, max);
+  const { canvas } = draw(bitmap, { x: 0, y: 0, w: bitmap.width, h: bitmap.height }, max);
   bitmap.close();
   return { blob: await encode(canvas, 'image/jpeg'), ratio: canvas.width / canvas.height };
 }

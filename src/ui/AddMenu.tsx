@@ -1,18 +1,16 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { AnimatePresence, motion } from 'motion/react';
-import { CalendarPlus, Camera, ImagePlus, FileArchive, Heart, Images, Layers, MessageCircle, Plus } from 'lucide-react';
+import { CalendarPlus, Camera, FileArchive, Heart, Images, Layers, MessageCircle, Plus } from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
 import { create } from 'zustand';
 import { db, today } from '../db';
 import { t } from '../i18n';
-import { addPictures } from '../lib/inspo';
 import { addPhotos } from '../lib/upload';
 import { go } from '../nav';
 import { isFull, readImportFile } from './Import';
 import { Magnetic, SPRING } from './motion';
 import { CreateWays } from './CreateWays';
 import { Sheet, toast } from './parts';
-import { useView } from '../screens/Outfits';
 import { useDay } from '../screens/Calendar';
 
 export const useAddMenu = create<{ open: boolean; creating: boolean }>(() => ({ open: false, creating: false }));
@@ -43,15 +41,6 @@ export function AddMenu() {
     }
   };
 
-  const addInspiration = async (list: FileList | null) => {
-    const files = [...(list ?? [])];
-    close();
-    if (!files.length) return;
-    useView.setState({ side: 'inspo' });
-    go('studio');
-    await addPictures(files);
-  };
-
   return (
     <>
       <AnimatePresence>
@@ -60,7 +49,7 @@ export function AddMenu() {
       <div className="pointer-events-none fixed inset-x-0 bottom-[calc(6px+env(safe-area-inset-bottom))] z-30 flex justify-center px-4">
         <Magnetic className="pointer-events-auto max-w-full">
           <motion.div initial={false} className="relative max-w-full overflow-hidden bg-wine text-on-wine"
-            animate={{ width: open ? 340 : 52, height: open ? 'min(574px, calc(100dvh - 90px))' : 52, borderRadius: 26 }} transition={SPRING}>
+            animate={{ width: open ? 340 : 52, height: open ? 'min(520px, calc(100dvh - 90px))' : 52, borderRadius: 26 }} transition={SPRING}>
             <AnimatePresence>
               {open && (
                 <motion.div key="menu" className="absolute inset-x-0 top-0 bottom-14 overflow-y-auto px-5 pt-3" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.1 } }} transition={SPRING}>
@@ -76,9 +65,6 @@ export function AddMenu() {
                   </Row>
                   <Heading>{t('outfit')}</Heading>
                   <Row icon={<Layers size={22} />} title={t('create_outfit')} onClick={() => useAddMenu.setState({ open: false, creating: true })} />
-                  <Row icon={<ImagePlus size={22} />} title={t('inspo')} hint={t('inspo_add_hint')}>
-                    <input id="inspo" type="file" accept="image/*" multiple className="sr-only" onChange={(e) => void addInspiration(e.target.files)} />
-                  </Row>
                   <Row icon={<MessageCircle size={22} />} title={t('ask_stylist')} onClick={() => { close(); go('chat'); }} />
                   <Row icon={<CalendarPlus size={22} />} title={t('add_to_calendar')} onClick={() => { close(); useDay.setState({ day: today(), choosing: true }); go('calendar'); }} />
                   <Heading>{t('import_file')}</Heading>

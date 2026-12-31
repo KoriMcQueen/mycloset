@@ -1,10 +1,5 @@
 import type { ColorName, ItemColor } from '../types';
 
-export const SWATCH: Record<ColorName, string> = {
-  black: '#17181a', gray: '#8d8f94', white: '#fafafa', beige: '#d8c7a9', brown: '#5f4636', burgundy: '#5c1524', red: '#b7262b', pink: '#e8a7b5',
-  orange: '#d9682a', yellow: '#efd26b', olive: '#6b6a3b', green: '#2f6b46', lightblue: '#a9c8ee', blue: '#2f5fa8', navy: '#1f2747', purple: '#6a4c93',
-};
-
 export type Lab = [number, number, number];
 
 const linear = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
@@ -60,18 +55,6 @@ export function nameColor([L, a, b]: Lab): ColorName {
   if (h < 200) return h < 112 && L > 75 ? 'yellow' : 'green';
   if (h < 302 || (L < 30 && h < 312)) return L < 30 ? 'navy' : L > 66 ? 'lightblue' : 'blue';
   return 'purple';
-}
-
-/** The colour of a small patch of cloth. Folds make cloth look darker than it is, so its lighter half decides. */
-export function clothColor(data: Uint8ClampedArray): { color: ColorName; hex: string } {
-  const pixels = Array.from({ length: data.length / 4 }, (_, i) => [data[i * 4], data[i * 4 + 1], data[i * 4 + 2]]);
-  const light = (p: number[]) => 0.3 * p[0] + 0.59 * p[1] + 0.11 * p[2];
-  const some = pixels.sort((a, b) => light(a) - light(b)).slice(Math.floor(pixels.length * 0.5), Math.ceil(pixels.length * 0.92));
-  const [r, g, b] = [0, 1, 2].map((c) => some.reduce((n, p) => n + p[c], 0) / some.length);
-  const name = nameColor(rgbToLab(r, g, b));
-  // Dark green, navy and burgundy pass for black in a photo. A little more light tells them apart.
-  const lit = rgbToLab(...([r, g, b].map((v) => Math.min(255, v * 1.7)) as Lab));
-  return { color: name === 'black' && Math.hypot(lit[1], lit[2]) > 7 ? nameColor(lit) : name, hex: hex([r, g, b]) };
 }
 
 const dist = (p: Lab, q: Lab) => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2;

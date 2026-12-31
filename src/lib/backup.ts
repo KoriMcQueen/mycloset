@@ -1,7 +1,7 @@
 import { db, newItem, packImage, saveSettings, uid, unpackImage } from '../db';
 import {
   CATEGORIES, COLORS, CURRENCIES, SEASONS, STYLES, SUBCATEGORIES,
-  type Base, type CalendarLog, type ClothingItem, type Inspiration, type ItemColor, type Outfit, type Piece, type Placed, type StoredImage,
+  type Base, type CalendarLog, type ClothingItem, type Inspiration, type ItemColor, type Outfit, type Placed, type StoredImage,
 } from '../types';
 import { TINY } from './photos';
 import { LOOK } from '../look/figure';
@@ -154,15 +154,8 @@ export function cleanLog(raw: Record<string, unknown>): CalendarLog | undefined 
 export function cleanInspiration(raw: Record<string, unknown>): Inspiration | undefined {
   const [id, imageId] = [text(raw.id), text(raw.imageId)];
   if (!id || !imageId) return undefined;
-  const pieces = (Array.isArray(raw.pieces) ? raw.pieces : []).slice(0, 40).flatMap((p): Piece[] => {
-    const category = pick(CATEGORIES, p?.category);
-    const subcategory = category && pick(SUBCATEGORIES[category] as readonly Piece['subcategory'][], p.subcategory);
-    const [x, y, color, hex] = [share(p?.x), share(p?.y), pick(COLORS, p?.color), isHex(p?.hex)];
-    if (!category || !subcategory || x === undefined || y === undefined || !color || !hex) return [];
-    return [{ id: text(p.id) ?? uid(), x, y, category, subcategory, color, hex, itemId: p.itemId === '' ? '' : text(p.itemId), wishId: text(p.wishId) }];
-  });
   return {
-    id, imageId, thumbId: text(raw.thumbId), pieces, outfitId: text(raw.outfitId), ratio: num(raw.ratio, 0.2, 5) ?? 0.7,
+    id, imageId, ratio: num(raw.ratio, 0.2, 5) ?? 0.7,
     createdAt: num(raw.createdAt, 0, 1e14) ?? Date.now(), updatedAt: num(raw.updatedAt, 0, 1e14) ?? Date.now(),
   };
 }

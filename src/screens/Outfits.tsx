@@ -34,7 +34,7 @@ export const useLooks = () => useOutfits()?.map((o) => ({ ...o, title: outfitTit
 const outfitTitle = (outfit: OutfitRow, items: ClothingItem[]) => outfit.name ?? vibeName(vibeFor(outfit, items));
 
 const find = (items: ClothingItem[], category: ClothingItem['category']) => items.find((i) => i.category === category);
-export const useView = create<{ view: 'runway' | 'grid'; side: 'mine' | 'inspo' }>(() => ({ view: 'grid', side: 'mine' }));
+const useView = create<{ view: 'runway' | 'grid'; side: 'mine' | 'inspo' }>(() => ({ view: 'grid', side: 'mine' }));
 
 let scrolled = 0;
 const boardIn = (el: Element | null | undefined) => el?.querySelector<HTMLElement>('[data-board]');
@@ -151,7 +151,7 @@ export function Outfit({ id }: { id: string }) {
   };
   return (
     <main className="mx-auto max-w-xl">
-      <PageHeader title={outfitTitle(outfit, items)}><MadeAfter outfitId={id} /><LookMode /></PageHeader>
+      <PageHeader title={outfitTitle(outfit, items)}><LookMode /></PageHeader>
       {!figure ? (
         <div className="overflow-hidden bg-tile text-on-tile">
           <motion.div ref={stage} drag="x" dragDirectionLock dragSnapToOrigin dragConstraints={{ left: 0, right: 0 }} dragElastic={{ left: give(at + rtl), right: give(at - rtl) }}
@@ -190,16 +190,6 @@ export function Outfit({ id }: { id: string }) {
       </footer>
       {wearing && <WearSheet outfit={outfit} items={items} onClose={() => setWearing(false)} />}
     </main>
-  );
-}
-
-/** The picture the outfit was made after. */
-function MadeAfter({ outfitId }: { outfitId: string }) {
-  const from = usePictures()?.find((p) => p.outfitId === outfitId);
-  return from && (
-    <button type="button" aria-label={t('inspo')} onClick={() => go(`inspo-${from.id}`)} className="me-2 grid size-11 shrink-0 place-items-center">
-      <Photo id={from.thumbId} alt="" className="size-10 rounded-full object-cover! object-[center_20%]" />
-    </button>
   );
 }
 
