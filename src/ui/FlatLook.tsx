@@ -71,19 +71,22 @@ export function layFlat(items: ClothingItem[]): Spot[] {
   return spots;
 }
 
+/** Where every piece lies: as the person placed them, or by the automatic arrangement. */
+export function spotsOf(items: ClothingItem[], layout?: Placed[]): (Spot & { turn?: number })[] {
+  if (!layout || !items.every((i) => layout.some((p) => p.itemId === i.id))) return layFlat(items);
+  return [...layout].sort((a, b) => a.z - b.z).flatMap((p) => {
+    const item = items.find((i) => i.id === p.itemId);
+    if (!item) return [];
+    const [w, h] = boxOf(item).map((n) => n * p.scale);
+    return [{ item, w, h, x: p.x - w / 2, y: p.y - h / 2, turn: p.rotation }];
+  });
+}
+
 /** The pieces of an outfit side by side, without the figure. */
 export function FlatLook({ items, layout, onOpen, small = false, className = '' }: { items: ClothingItem[]; layout?: Placed[]; /** For grids: light photos, loaded only near the screen. */ small?: boolean; onOpen?: (item: ClothingItem) => void; className?: string }) {
   const box = useRef<HTMLSpanElement>(null);
   const near = useNear(box, small);
-  const free = layout && items.every((i) => layout.some((p) => p.itemId === i.id));
-  const spots: (Spot & { turn?: number })[] = free
-    ? [...layout].sort((a, b) => a.z - b.z).flatMap((p) => {
-      const item = items.find((i) => i.id === p.itemId);
-      if (!item) return [];
-      const [w, h] = boxOf(item).map((n) => n * p.scale);
-      return [{ item, w, h, x: p.x - w / 2, y: p.y - h / 2, turn: p.rotation }];
-    })
-    : layFlat(items);
+  const spots = spotsOf(items, layout);
   return (
     <span ref={box} className={`grid place-items-center [container-type:size] ${className}`}>
       <span data-board className="relative block aspect-[4/5] w-[min(100cqw,80cqh)]" dir="ltr">

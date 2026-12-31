@@ -11,6 +11,7 @@ import { Figure, LookPhoto } from '../ui/Figure';
 import { FlatLook } from '../ui/FlatLook';
 import { LookMode, useFigureMode } from '../ui/LookMode';
 import { Runway } from '../ui/Runway';
+import { HoldMenu, useHold, type Held } from '../ui/HoldMenu';
 import { Title } from '../ui/Title';
 import { WearSheet } from './Calendar';
 import { arriveBox, followLight, hasSpot, leaveBox, revealFrom, RollingText, SwapIcon } from '../ui/motion';
@@ -46,6 +47,8 @@ export function Outfits() {
   const mine = side === 'mine';
   const { on: figure } = useFigureMode();
   const list = useRef<HTMLDivElement>(null);
+  const [held, setHeld] = useState<Held>();
+  const hold = useHold(setHeld);
   const ready = !!all;
   // The grid opens where it was left, and the outfit that was open goes back to its tile.
   useLayoutEffect(() => {
@@ -62,6 +65,7 @@ export function Outfits() {
   }, [ready]);
   const pictures = usePictures();
   if (!all) return null;
+  const lifted = held && all.find((o) => o.outfit.id === held.id);
   return (
     <main className="mx-auto max-w-5xl pb-32 pt-[max(20px,env(safe-area-inset-top))]">
       <header className="flex items-end justify-between ps-5 pe-3">
@@ -88,8 +92,8 @@ export function Outfits() {
       {!mine ? <Wall pictures={pictures} /> : all.length && view === 'runway' ? <Runway looks={all} onOpen={(id) => go(`outfit-${id}`)} /> : all.length ? (
         <ul className="mt-6 grid grid-cols-2 gap-x-2 gap-y-6 px-2 sm:grid-cols-3 md:grid-cols-4">
           {all.map(({ outfit, items, title }) => (
-            <li key={outfit.id}>
-              <button type="button" data-look-tile={outfit.id} onClick={(e) => { if (!figure) leaveBox(boardIn(e.currentTarget), outfit.id); go(`outfit-${outfit.id}`); }} className="tile block w-full text-start">
+            <li key={outfit.id} className={held?.id === outfit.id ? 'opacity-0' : ''}>
+              <button type="button" data-look-tile={outfit.id} {...hold.bind(outfit.id)} onClick={(e) => { if (hold.wasHeld() && e.detail) return; if (!figure) leaveBox(boardIn(e.currentTarget), outfit.id); go(`outfit-${outfit.id}`); }} className="tile block w-full text-start">
                 <span onPointerDownCapture={followLight} onPointerMove={followLight} className="spotlight relative block rounded bg-tile p-2 shadow-[0_1px_2px_rgb(22_24_29/0.08)]">
                   {figure ? <LookPhoto outfitId={outfit.id} items={items} className="aspect-[5/8]" /> : <FlatLook small items={items} layout={outfit.layout} className="aspect-[4/5]" />}
                 </span>
@@ -105,6 +109,7 @@ export function Outfits() {
         </section>
       )}
       </div>
+      {lifted && <HoldMenu key={lifted.outfit.id} held={held!} outfit={lifted.outfit} items={lifted.items} figure={figure} onClose={() => setHeld(undefined)} />}
     </main>
   );
 }

@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState, type ReactNode } from 'react';
 import { DEFAULT_SETTINGS, db, saveSettings, today } from '../db';
 import { showDate, t, useLang } from '../i18n';
+import { saveFile } from '../lib/save';
 import { createBackup, markBackedUp } from '../lib/backup';
 import { motion } from 'motion/react';
 import { CURRENCIES, THEMES } from '../types';
@@ -40,13 +41,7 @@ export function Options() {
   // Saving is a second tap: iOS opens the share sheet only straight after a tap.
   const save = async () => {
     if (!file) return;
-    if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
-      try { await navigator.share({ files: [file] }); } catch { return; }
-    } else {
-      const url = URL.createObjectURL(file);
-      Object.assign(document.createElement('a'), { href: url, download: file.name }).click();
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    }
+    if ((await saveFile(file)) !== 'saved') return;
     await markBackedUp();
     setFile(undefined);
   };
