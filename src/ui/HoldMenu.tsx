@@ -146,7 +146,6 @@ export function HoldMenu({ held, outfit, items, figure, onClose }: { held: Held;
         style={{ left: box.left, top: box.top, width: box.width, height: box.height }} className="absolute overflow-hidden rounded-xl bg-tile p-2 shadow-2xl">
         {figure ? <LookPhoto outfitId={outfit.id} items={items} className="size-full" /> : <FlatLook small items={items} layout={outfit.layout} className="size-full" />}
       </motion.div>
-      <motion.span aria-hidden initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 0.35 }} transition={SPRING} style={{ left: held.x - 26, top: held.y - 26 }} className="absolute size-13 rounded-full border-4 border-white mix-blend-difference" />
       {actions.map((a, n) => (
         <motion.button key={n} ref={n ? undefined : first} type="button" aria-label={a.label} onClick={(e) => { e.stopPropagation(); if (saving !== 'wait') a.run(); }}
           initial={{ x: held.x - spots[n].x, y: held.y - spots[n].y, scale: 0 }} animate={{ x: 0, y: 0, scale: shown === n ? 1.18 : 1 }} transition={{ ...SPRING, delay: shown === undefined && !saving ? n * 0.03 : 0 }}
