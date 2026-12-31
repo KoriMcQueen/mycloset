@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Check, Heart, ImagePlus, Sparkles, Trash2 } from 'lucide-react';
+import { Check, Heart, ImagePlus, Search, Sparkles, Trash2 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useRef, useState } from 'react';
 import { db, uid } from '../db';
@@ -67,19 +67,29 @@ export function Inspo({ id }: { id: string }) {
   const [draft, setDraft] = useState<Draft>();
   const [saving, setSaving] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [finding, setFinding] = useState(false);
   const img = useRef<HTMLImageElement>(null);
   if (!found || !all) return null;
   const { row } = found;
   if (!row || row.deletedAt) return <main><PageHeader title={t('inspo')} /></main>;
+  const header = <PageHeader title={t('inspo')}><IconButton label={t('delete_picture')} onClick={() => remove()}><Trash2 size={20} /></IconButton></PageHeader>;
+  // A picture opens as a picture. Looking for its clothes in the closet is a step of its own.
+  if (!finding) return (
+    <main className="mx-auto max-w-xl pb-[max(24px,env(safe-area-inset-bottom))]">
+      {header}
+      <div style={{ aspectRatio: row.ratio }} className="mx-2 overflow-hidden rounded bg-tile"><Photo id={row.imageId} alt={t('inspo')} className="block size-full" /></div>
+      <div className="px-5 pt-4"><Button kind="quiet" className="w-full" onClick={() => { setFinding(true); scrollTo(0, 0); }}><Search size={18} />{t('inspo_find')}</Button></div>
+    </main>
+  );
   const rows = dress(row.pieces, all.filter((i) => i.ownership === 'owned'));
   const worn = [...new Map(rows.flatMap((r) => (r.chosen ? [[r.chosen.id, r.chosen] as const] : []))).values()];
   const mine = outfit && !outfit.deletedAt ? { outfit, items: outfit.itemIds.flatMap((i) => all.find((x) => x.id === i) ?? []) } : undefined;
   const choose = (piece: Piece, itemId: string) => void changePieces(id, (list) => list.map((p) => (p.id === piece.id ? { ...p, itemId } : p.itemId === itemId && itemId ? { ...p, itemId: undefined } : p)));
-  const remove = () => {
+  function remove() {
     void db.inspirations.update(id, { deletedAt: Date.now() });
     goBack('studio');
     toast(t('inspo_deleted'), () => void db.inspirations.update(id, { deletedAt: undefined }));
-  };
+  }
   const findAll = async () => {
     if (!img.current || !key) return;
     setBusy(true);
@@ -98,7 +108,7 @@ export function Inspo({ id }: { id: string }) {
   };
   return (
     <main className="mx-auto max-w-xl pb-28">
-      <PageHeader title={t('inspo')}><IconButton label={t('delete_picture')} onClick={remove}><Trash2 size={20} /></IconButton></PageHeader>
+      {header}
       {/* The picture stays in sight while the clothes below it are chosen. */}
       <div className="sticky top-[calc(max(8px,env(safe-area-inset-top))+48px)] z-10 bg-ground pb-2">
         <Marked row={row} img={img} tall={!row.pieces.length} onMark={(x, y) => setDraft({ id: uid(), x, y, category: 'top', subcategory: 'knit', ...colorAt(img.current!, x, y), fresh: true })} onOpen={setDraft} />

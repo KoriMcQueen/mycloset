@@ -75,15 +75,7 @@ export function Outfits() {
           </IconButton>
         )}
       </header>
-      <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-4">
-        <div role="group" aria-label={t('studio')} className="flex shrink-0 rounded-full border border-line bg-card p-0.5 text-sm">
-          {(['mine', 'inspo'] as const).map((s) => (
-            <button key={s} type="button" aria-pressed={side === s} onClick={() => useView.setState({ side: s })}
-              className={`min-h-10 rounded-full px-3.5 transition-colors ${side === s ? 'bg-ink font-semibold text-on-ink' : 'text-muted'}`}>{t(s)}</button>
-          ))}
-        </div>
-        {mine && all.length > 0 && <LookMode />}
-      </div>
+      <div className="flex px-5 pt-4"><LookMode inspo={!mine} onInspo={(on) => useView.setState({ side: on ? 'inspo' : 'mine' })} /></div>
       <div ref={list}>
       {!mine ? <Wall pictures={pictures} /> : all.length && view === 'runway' ? <Runway looks={all} onOpen={(id) => go(`outfit-${id}`)} /> : all.length ? (
         <ul className="mt-6 grid grid-cols-2 gap-x-2 gap-y-6 px-2 sm:grid-cols-3 md:grid-cols-4">
