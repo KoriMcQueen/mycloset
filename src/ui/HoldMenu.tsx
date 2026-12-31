@@ -1,15 +1,9 @@
 import { Download, Pencil, Trash2 } from 'lucide-react';
 import { motion } from 'motion/react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { db } from '../db';
 import { t } from '../i18n';
 import { saveFile } from '../lib/save';
-import { outfitPicture } from '../look/picture';
-import { go } from '../nav';
-import type { ClothingItem, Outfit } from '../types';
-import { LookPhoto } from './Figure';
-import { FlatLook } from './FlatLook';
 import { SPRING } from './motion';
 import { toast } from './parts';
 
@@ -27,7 +21,7 @@ export function useHold(onHold: (held: Held) => void) {
   const fire = (el: HTMLElement, id: string, x: number, y: number, down: boolean) => {
     held.current = true;
     navigator.vibrate?.(12);
-    onHold({ id, x, y, down, box: (el.querySelector('span') ?? el).getBoundingClientRect() });
+    onHold({ id, x, y, down, box: (el.querySelector('[data-lift]') ?? el).getBoundingClientRect() });
   };
   return {
     wasHeld: () => held.current,
@@ -80,14 +74,17 @@ export function arc(x: number, y: number, count: number, screen: { w: number; h:
   });
 }
 
-/** The held outfit lifts off the page, and what can be done with it opens around the finger. Slide to a button and let go, or let go and tap one. */
-export function HoldMenu({ held, outfit, items, figure, onClose }: { held: Held; outfit: Outfit; items: ClothingItem[]; figure: boolean; onClose: () => void }) {
+/** The held tile lifts off the page, and what can be done with it opens around the finger. Slide to a button and let go, or let go and tap one. */
+export function HoldMenu({ held, label, picture: draw, onEdit, onDelete, onClose, className = '', children }: {
+  held: Held; label: string; /** What is saved as an image. */ picture: () => Promise<Blob>; onEdit?: () => void; onDelete: () => void; onClose: () => void;
+  className?: string; /** The tile as it looks when lifted. */ children: ReactNode;
+}) {
   const [over, setOver] = useState<number>();
   const [saving, setSaving] = useState<'wait' | 'again'>();
   const picture = useRef<Promise<File>>(undefined);
   const first = useRef<HTMLButtonElement>(null);
   const armed = useRef(false);
-  const make = () => (picture.current ??= outfitPicture(items, outfit.layout, figure).then((b) => new File([b], 'kolav-outfit.jpg', { type: 'image/jpeg' })));
+  const make = () => (picture.current ??= draw().then((b) => new File([b], 'kolav-outfit.jpg', { type: 'image/jpeg' })));
 
   const save = async () => {
     setSaving('wait');
@@ -100,15 +97,10 @@ export function HoldMenu({ held, outfit, items, figure, onClose }: { held: Held;
     }
     onClose();
   };
-  const remove = () => {
-    onClose();
-    void db.outfits.update(outfit.id, { deletedAt: Date.now(), updatedAt: Date.now() });
-    toast(t('outfit_deleted'), () => void db.outfits.update(outfit.id, { deletedAt: undefined, updatedAt: Date.now() }));
-  };
   const actions = [
     { label: saving === 'again' ? t('tap_to_save') : t('save_image'), icon: <Download size={24} />, run: () => void save(), on: 'bg-ink text-on-ink' },
-    { label: t('edit'), icon: <Pencil size={22} />, run: () => { onClose(); go(`edit-${outfit.id}`); }, on: 'bg-ink text-on-ink' },
-    { label: t('delete_it'), icon: <Trash2 size={22} />, run: remove, on: 'bg-alert text-on-ink' },
+    ...(onEdit ? [{ label: t('edit'), icon: <Pencil size={22} />, run: () => { onClose(); onEdit(); }, on: 'bg-ink text-on-ink' }] : []),
+    { label: t('delete_it'), icon: <Trash2 size={22} />, run: () => { onClose(); onDelete(); }, on: 'bg-alert text-on-ink' },
   ];
   const spots = arc(held.x, held.y, actions.length, { w: innerWidth, h: innerHeight });
   const latest = useRef(actions);
@@ -139,12 +131,12 @@ export function HoldMenu({ held, outfit, items, figure, onClose }: { held: Held;
   const tilt = box.left + box.width / 2 < innerWidth / 2 ? -3 : 3;
   const shown = saving ? 0 : over;
   return createPortal(
-    <div role="dialog" aria-modal aria-label={t('outfit_options')} dir="ltr" className="fixed inset-0 z-50 touch-none select-none"
+    <div role="dialog" aria-modal aria-label={label} dir="ltr" className="fixed inset-0 z-50 touch-none select-none"
       onPointerDown={() => { armed.current = true; }} onClick={() => { if (armed.current) onClose(); }} onContextMenu={(e) => e.preventDefault()}>
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.18 }} className="absolute inset-0 bg-black/80" />
       <motion.div initial={{ scale: 0.95, rotate: 0 }} animate={{ scale: 1.06, rotate: tilt }} transition={SPRING}
-        style={{ left: box.left, top: box.top, width: box.width, height: box.height }} className="absolute overflow-hidden rounded-xl bg-tile p-2 shadow-2xl">
-        {figure ? <LookPhoto outfitId={outfit.id} items={items} className="size-full" /> : <FlatLook small items={items} layout={outfit.layout} className="size-full" />}
+        style={{ left: box.left, top: box.top, width: box.width, height: box.height }} className={`absolute overflow-hidden rounded-xl bg-tile shadow-2xl ${className}`}>
+        {children}
       </motion.div>
       {actions.map((a, n) => (
         <motion.button key={n} ref={n ? undefined : first} type="button" aria-label={a.label} onClick={(e) => { e.stopPropagation(); if (saving !== 'wait') a.run(); }}

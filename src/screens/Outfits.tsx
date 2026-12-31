@@ -5,6 +5,7 @@ import { create } from 'zustand';
 import { db, uid } from '../db';
 import { countOutfits, itemTitle, t, useLang, vibeName } from '../i18n';
 import { vibeFor } from '../lib/vibe';
+import { outfitPicture } from '../look/picture';
 import { go, goBack } from '../nav';
 import type { ClothingItem, Outfit as OutfitRow } from '../types';
 import { Figure, LookPhoto } from '../ui/Figure';
@@ -36,6 +37,11 @@ const outfitTitle = (outfit: OutfitRow, items: ClothingItem[]) => outfit.name ??
 
 const find = (items: ClothingItem[], category: ClothingItem['category']) => items.find((i) => i.category === category);
 const useView = create<{ view: 'runway' | 'grid'; side: 'mine' | 'inspo' }>(() => ({ view: 'grid', side: 'mine' }));
+
+const removeOutfit = (id: string, onUndo?: () => void) => {
+  void db.outfits.update(id, { deletedAt: Date.now(), updatedAt: Date.now() });
+  toast(t('outfit_deleted'), () => { onUndo?.(); void db.outfits.update(id, { deletedAt: undefined, updatedAt: Date.now() }); });
+};
 
 let scrolled = 0;
 const boardIn = (el: Element | null | undefined) => el?.querySelector<HTMLElement>('[data-board]');
@@ -94,7 +100,7 @@ export function Outfits() {
           {all.map(({ outfit, items, title }) => (
             <li key={outfit.id} className={held?.id === outfit.id ? 'opacity-0' : ''}>
               <button type="button" data-look-tile={outfit.id} {...hold.bind(outfit.id)} onClick={(e) => { if (hold.wasHeld() && e.detail) return; if (!figure) leaveBox(boardIn(e.currentTarget), outfit.id); go(`outfit-${outfit.id}`); }} className="tile block w-full text-start">
-                <span onPointerDownCapture={followLight} onPointerMove={followLight} className="spotlight relative block rounded bg-tile p-2 shadow-[0_1px_2px_rgb(22_24_29/0.08)]">
+                <span data-lift onPointerDownCapture={followLight} onPointerMove={followLight} className="spotlight relative block rounded bg-tile p-2 shadow-[0_1px_2px_rgb(22_24_29/0.08)]">
                   {figure ? <LookPhoto outfitId={outfit.id} items={items} className="aspect-[5/8]" /> : <FlatLook small items={items} layout={outfit.layout} className="aspect-[4/5]" />}
                 </span>
                 <span className="mt-2 block truncate px-2 leading-tight">{title}</span>
@@ -109,7 +115,12 @@ export function Outfits() {
         </section>
       )}
       </div>
-      {lifted && <HoldMenu key={lifted.outfit.id} held={held!} outfit={lifted.outfit} items={lifted.items} figure={figure} onClose={() => setHeld(undefined)} />}
+      {lifted && (
+        <HoldMenu key={lifted.outfit.id} held={held!} label={t('outfit_options')} className="p-2" picture={() => outfitPicture(lifted.items, lifted.outfit.layout, figure)}
+          onEdit={() => go(`edit-${lifted.outfit.id}`)} onDelete={() => removeOutfit(lifted.outfit.id)} onClose={() => setHeld(undefined)}>
+          {figure ? <LookPhoto outfitId={lifted.outfit.id} items={lifted.items} className="size-full" /> : <FlatLook small items={lifted.items} layout={lifted.outfit.layout} className="size-full" />}
+        </HoldMenu>
+      )}
     </main>
   );
 }
@@ -151,9 +162,8 @@ export function Outfit({ id: start }: { id: string }) {
     done(t('duplicated'), () => void db.outfits.delete(copy.id));
   };
   const remove = () => {
-    void db.outfits.update(id, { deletedAt: Date.now(), updatedAt: Date.now() });
+    removeOutfit(id, () => show(id));
     if (all.length === 1) goBack('studio');
-    toast(t('outfit_deleted'), () => { show(id); void db.outfits.update(id, { deletedAt: undefined, updatedAt: Date.now() }); });
   };
   return (
     <main className="mx-auto flex h-[calc(100dvh-var(--banner,0px))] max-w-xl flex-col">

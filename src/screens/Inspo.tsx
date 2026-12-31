@@ -1,14 +1,21 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ImagePlus, Trash2 } from 'lucide-react';
-import { db } from '../db';
+import { useState } from 'react';
+import { db, unpackImage } from '../db';
 import { t, useLang } from '../i18n';
 import { addPictures } from '../lib/inspo';
 import { go, goBack } from '../nav';
 import type { Inspiration } from '../types';
+import { HoldMenu, useHold, type Held } from '../ui/HoldMenu';
 import { IconButton, PageHeader, Photo, toast } from '../ui/parts';
 import { useFeed } from '../ui/useFeed';
 
 export const usePictures = () => useLiveQuery(async () => (await db.inspirations.toArray()).filter((i) => !i.deletedAt).sort((a, b) => b.createdAt - a.createdAt));
+
+const removePicture = (id: string, onUndo?: () => void) => {
+  void db.inspirations.update(id, { deletedAt: Date.now() });
+  toast(t('inspo_deleted'), () => { onUndo?.(); void db.inspirations.update(id, { deletedAt: undefined }); });
+};
 
 const Files = () => <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => { const files = [...(e.target.files ?? [])]; e.target.value = ''; void addPictures(files); }} />;
 
@@ -16,6 +23,8 @@ export const AddPictures = () => <label aria-label={t('add_pictures')} className
 
 /** Two columns, every picture in its own shape. The next one goes where there is more room. */
 export function Wall({ pictures }: { pictures?: Inspiration[] }) {
+  const [held, setHeld] = useState<Held>();
+  const hold = useHold(setHeld);
   if (!pictures) return null;
   if (!pictures.length) return (
     <section className="px-5 pt-16">
@@ -30,19 +39,26 @@ export function Wall({ pictures }: { pictures?: Inspiration[] }) {
     c.list.push(p);
     c.height += 1 / p.ratio + 0.03;
   }
+  const lifted = held && pictures.find((p) => p.id === held.id);
   return (
     <div className="mt-6 flex gap-2 px-2">
       {columns.map((c, n) => (
         <ul key={n} className="flex min-w-0 flex-1 flex-col gap-2">
           {c.list.map((p) => (
-            <li key={p.id}>
-              <button type="button" aria-label={t('inspo')} onClick={() => go(`inspo-${p.id}`)} style={{ aspectRatio: p.ratio }} className="tile relative block w-full overflow-hidden rounded bg-tile">
+            <li key={p.id} className={held?.id === p.id ? 'opacity-0' : ''}>
+              <button type="button" aria-label={t('inspo')} {...hold.bind(p.id)} onClick={(e) => { if (!hold.wasHeld() || !e.detail) go(`inspo-${p.id}`); }} style={{ aspectRatio: p.ratio }} className="tile relative block w-full overflow-hidden rounded bg-tile">
                 <Photo id={p.thumbId} alt="" className="block size-full object-cover!" />
               </button>
             </li>
           ))}
         </ul>
       ))}
+      {lifted && (
+        <HoldMenu key={lifted.id} held={held!} label={t('picture_options')} onDelete={() => removePicture(lifted.id)} onClose={() => setHeld(undefined)}
+          picture={async () => { const row = await db.images.get(lifted.imageId!); if (!row) throw new Error('image-missing'); return unpackImage(row); }}>
+          <Photo id={lifted.thumbId} alt="" className="block size-full object-cover!" />
+        </HoldMenu>
+      )}
     </div>
   );
 }
@@ -56,9 +72,8 @@ export function Inspo({ id }: { id: string }) {
   const shown = pictures[at];
   if (!shown) return <main><PageHeader title={t('inspo')} /></main>;
   const remove = () => {
-    void db.inspirations.update(shown.id, { deletedAt: Date.now() });
+    removePicture(shown.id, () => show(shown.id));
     if (pictures.length === 1) goBack('studio');
-    toast(t('inspo_deleted'), () => { show(shown.id); void db.inspirations.update(shown.id, { deletedAt: undefined }); });
   };
   return (
     <main className="mx-auto flex h-[calc(100dvh-var(--banner,0px))] max-w-xl flex-col">
