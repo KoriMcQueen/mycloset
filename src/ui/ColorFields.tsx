@@ -1,10 +1,10 @@
 import { Plus } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { updateItem } from '../db';
 import { shadeName, t, term } from '../i18n';
 import { SWATCH } from '../lib/color';
 import { clothsIn, MOST } from '../lib/palette';
-import { shadeOf, SHADES, withShade } from '../lib/shade';
+import { fits, shadeOf, SHADES, standIn, withShade } from '../lib/shade';
 import { COLORS, type ClothingItem, type ColorName, type ItemColor } from '../types';
 import { pulse } from './motion';
 import { Button, Chip } from './parts';
@@ -24,6 +24,12 @@ export function ColorFields({ item }: { item: ClothingItem }) {
   const at = Math.min(open, colors.length);
   const now = colors[at] as ItemColor | undefined;
   const shade = shadeOf(item, at);
+  const row = useRef<HTMLDivElement>(null);
+  // The rows are longer than the screen, so the shade in use is brought into sight when its colour opens.
+  useEffect(() => {
+    const on = row.current?.querySelector<HTMLElement>('[aria-pressed=true]');
+    if (on) row.current!.scrollLeft += on.getBoundingClientRect().left - row.current!.getBoundingClientRect().left - (row.current!.clientWidth - on.clientWidth) / 2;
+  }, [at, now?.name]);
   const save = (next: ItemColor[]) => void updateItem(item.id, { colors: next, palette: 'hand', shade: undefined });
   /** The shade of the main colour used to be kept beside the colours. Any change moves it into its place. */
   const held = colors.map((c, n) => (n === 0 && item.shade && !c.shade ? { ...c, shade: item.shade } : c));
@@ -36,7 +42,11 @@ export function ColorFields({ item }: { item: ClothingItem }) {
     if (other >= 0) {
       if (!now) return setOpen(other);
       [next[at], next[other]] = [next[other], next[at]];
-    } else next[at] = real(name);
+    } else {
+      const found = real(name);
+      // Another name for the same cloth keeps its real colour, and with it the shade.
+      next[at] = now && found.hex === SWATCH[name] && !standIn(now.name, now.hex) && fits(name, now.hex) ? { name, hex: now.hex, ratio: now.ratio } : found;
+    }
     save(next);
   };
   const add = () => {
@@ -60,7 +70,7 @@ export function ColorFields({ item }: { item: ClothingItem }) {
           ? <span className="inline-flex min-h-11 items-center rounded border border-dashed border-ink px-3">{t('add_color')}</span>
           : colors.length > 0 && <button type="button" onClick={add} className="press inline-flex min-h-11 items-center gap-1.5 rounded border border-dashed border-line px-3 text-muted"><Plus size={18} />{t('add_color')}</button>)}
       </div>
-      <div className="mt-3 grid grid-cols-8 justify-items-center gap-y-1">
+      <div className="mt-3 grid grid-cols-6 justify-items-center gap-y-1">
         {COLORS.map((c) => (
           <button key={c} type="button" aria-label={term(c)} aria-pressed={now?.name === c} onClick={(e) => { pulse(e.currentTarget.firstElementChild); choose(c); }} className="grid size-11 place-items-center rounded-full">
             <span className={`size-7 rounded-full border border-line ${now?.name === c ? 'outline-2 outline-offset-2 outline-ink' : ''}`} style={{ background: colors.find((x) => x.name === c)?.hex ?? SWATCH[c] }} />
@@ -68,7 +78,7 @@ export function ColorFields({ item }: { item: ClothingItem }) {
         ))}
       </div>
       {now && (
-        <div role="group" aria-label={t('shade')} className="scroller -mx-5 mt-2 gap-2 px-5">
+        <div ref={row} role="group" aria-label={t('shade')} className="scroller -mx-5 mt-2 gap-2 px-5">
           {SHADES[now.name].map((s) => (
             <Chip key={s.id} on={shade?.id === s.id} onClick={() => save(held.map((c, n) => (n === at ? withShade(c, s) : c)))}>
               <span className="size-4 shrink-0 rounded-full border border-line" style={{ background: s.hex }} /><span className="whitespace-nowrap">{shadeName(s)}</span>

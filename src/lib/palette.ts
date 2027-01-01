@@ -110,16 +110,16 @@ export async function fillPalettes() {
   if (filling) return;
   filling = true;
   try {
-    const waiting = (await db.items.toArray()).filter((i) => !i.palette && !i.deletedAt && i.processing === 'done' && i.thumbId);
+    const waiting = (await db.items.toArray()).filter((i) => (!i.palette || i.palette === 'auto') && !i.deletedAt && i.processing === 'done' && i.thumbId);
     for (const item of waiting) {
       // One at a time with a pause, so the screen keeps answering.
       await new Promise((r) => setTimeout(r, 30));
       const cloths = await clothsIn(item).catch(() => []);
       if (!cloths.length) continue;
       await db.items.where('id').equals(item.id).modify((now) => {
-        if (now.palette || now.thumbId !== item.thumbId) return;
+        if ((now.palette && now.palette !== 'auto') || now.thumbId !== item.thumbId) return;
         now.colors = paletteFor(now, cloths);
-        now.palette = 'auto';
+        now.palette = 'auto2';
       });
     }
   } finally {

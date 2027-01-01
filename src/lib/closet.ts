@@ -59,6 +59,9 @@ export function filterItems(items: ClothingItem[], f: Filters, label: (i: Clothi
 export function colorRail(items: ClothingItem[]) {
   const groups = new Map<ColorName, string[]>();
   for (const { colors: [main] } of items) if (main) groups.set(main.name, [...(groups.get(main.name) ?? []), main.hex]);
+  // A colour that is nowhere the main one still gets its stripe, or there would be no way to ask for it.
+  const mains = new Set(groups.keys());
+  for (const { colors: [, ...others] } of items) for (const c of others) if (!mains.has(c.name)) groups.set(c.name, [...(groups.get(c.name) ?? []), c.hex]);
   return COLORS.filter((c) => groups.has(c)).map((name) => ({
     name,
     hexes: groups.get(name)!.map((h) => [hexToLab(h)[0], h] as const).sort((a, b) => b[0] - a[0]).map(([, h]) => h),

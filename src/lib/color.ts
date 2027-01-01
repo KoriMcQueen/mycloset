@@ -3,7 +3,7 @@ import type { ColorName, ItemColor } from '../types';
 /** What stands for a colour where no garment gives it. */
 export const SWATCH: Record<ColorName, string> = {
   black: '#17181a', gray: '#8d8f94', white: '#fafafa', beige: '#d8c7a9', brown: '#5f4636', burgundy: '#5c1524', red: '#b7262b', pink: '#e8a7b5',
-  orange: '#d9682a', yellow: '#efd26b', olive: '#6b6a3b', green: '#2f6b46', lightblue: '#a9c8ee', blue: '#2f5fa8', navy: '#1f2747', purple: '#6a4c93',
+  orange: '#d9682a', yellow: '#efd26b', olive: '#6b6a3b', green: '#2f6b46', cyan: '#22b5c4', lightblue: '#a9c8ee', blue: '#2f5fa8', navy: '#1f2747', purple: '#6a4c93',
 };
 
 export type Lab = [number, number, number];
@@ -58,6 +58,7 @@ export function nameColor([L, a, b]: Lab): ColorName {
     return L > 64 ? 'beige' : h > 92 && C > 10 ? 'olive' : 'brown';
   }
   if (h < 125 && L < 60 && C < 42) return 'olive';
+  if (h >= 180 && h < 228 && C >= 15 && L > 26) return 'cyan';
   if (h < 200) return h < 112 && L > 75 ? 'yellow' : 'green';
   if (h < 302 || (L < 30 && h < 312)) return L < 30 ? 'navy' : L > 66 ? 'lightblue' : 'blue';
   return 'purple';

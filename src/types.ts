@@ -23,7 +23,7 @@ export type Style = (typeof STYLES)[number];
 
 export const COLORS = [
   'black', 'gray', 'white', 'beige', 'brown', 'burgundy', 'red', 'pink',
-  'orange', 'yellow', 'olive', 'green', 'lightblue', 'blue', 'navy', 'purple',
+  'orange', 'yellow', 'olive', 'green', 'cyan', 'lightblue', 'blue', 'navy', 'purple',
 ] as const;
 export type ColorName = (typeof COLORS)[number];
 
@@ -78,8 +78,8 @@ export interface ClothingItem extends Base {
   colors: ItemColor[];
   /** Shade of the dominant colour, from the first version with shades. Now it is kept in the colour. */
   shade?: string;
-  /** Who filled in the colours after the first: the app from the photo, or the person. Missing while nobody has. */
-  palette?: 'auto' | 'hand';
+  /** Who filled in the colours after the first: the app from the photo (`auto2` since cyan was added), or the person. Missing while nobody has. */
+  palette?: 'auto' | 'auto2' | 'hand';
   seasons: Season[];
   styles: Style[];
   warmth: number;

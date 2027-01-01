@@ -10,7 +10,7 @@ const WORDS: Partial<Record<Thing, string>> = {
   leather: 'leather|עור(?= |$)', blazer: 'blazers?|בלייזר', coat: 'coats?|puffer|מעיל', overshirt: 'overshirts?|אוברשירט', jacket: "jackets?|ז'?קט", outerwear: 'outerwear|layers?|עליונית|שכבות',
   sneakers: 'sneakers?|trainers|סניקרס|נעלי ספורט', loafers: 'loafers?|מוקסינ|לואפר', boots: 'boots?|מגפ', belt: 'belts?|חגור', watch: 'watch(es)?|שעון', hat: 'hats?|caps?|כובע', tie: 'ties?|עניב', jewelry: 'jewell?e?ry|necklaces?|bracelets?|תכשיט|שרשרת|צמיד', sunglasses: 'sunglasses|shades|משקפ', bag: 'bags?|תיק', crossbody: 'crossbody',
   black: 'black|שחור', gray: 'gr[ae]y|אפור', white: 'white|לבנ?(?= |$|ה|ים)|לבן', beige: "beige|cream|בז'?(?= |$)|שמנת", brown: 'brown|חומ?(?=ה|ים)|(צבע )חום', burgundy: 'burgundy|wine|בורדו', red: 'red|אדומ?|אדום', pink: 'pink|ורוד', orange: 'orange|כתומ?|כתום',
-  yellow: 'yellow|צהוב', olive: 'olive|זית', green: 'green|ירוק', lightblue: 'light blue|sky blue|תכלת', navy: 'navy|כחול כהה|נייבי', blue: 'blue|כחול', purple: 'purple|סגול',
+  yellow: 'yellow|צהוב', olive: 'olive|זית', green: 'green|ירוק', cyan: 'cyan|turquoise|teal|aqua|טורקיז|ציאן|תורכיז', lightblue: 'light blue|sky blue|תכלת', navy: 'navy|כחול כהה|נייבי', blue: 'blue|כחול', purple: 'purple|סגול',
 };
 const ALL: Thing[] = [...CATEGORIES, ...CATEGORIES.flatMap((c) => SUBCATEGORIES[c] as readonly Subcategory[]), ...COLORS];
 const START = '(?:^|[\\s,.!?:"(־-])[ובלהכמש]{0,2}';

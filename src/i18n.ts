@@ -137,7 +137,7 @@ const terms: Record<Term, [string, string]> = {
   sneakers: ['Sneakers', 'סניקרס'], loafers: ['Loafers', 'לואפרס'], boots: ['Boots', 'מגפיים'], sandals: ['Sandals', 'סנדלים'], formalShoes: ['Formal shoes', 'נעליים אלגנטיות'],
   backpack: ['Backpack', 'תיק גב'], tote: ['Tote', 'טוט'], crossbody: ['Crossbody', 'תיק צד'],
   watch: ['Watch', 'שעון'], belt: ['Belt', 'חגורה'], jewelry: ['Jewellery', 'תכשיט'], hat: ['Hat', 'כובע'], scarf: ['Scarf', 'צעיף'], sunglasses: ['Sunglasses', 'משקפי שמש'], tie: ['Tie', 'עניבה'],
-  black: ['Black', 'שחור'], gray: ['Gray', 'אפור'], white: ['White', 'לבן'], beige: ['Beige', "בז'"], brown: ['Brown', 'חום'], burgundy: ['Burgundy', 'בורדו'], red: ['Red', 'אדום'], pink: ['Pink', 'ורוד'], orange: ['Orange', 'כתום'], yellow: ['Yellow', 'צהוב'], olive: ['Olive', 'זית'], green: ['Green', 'ירוק'], lightblue: ['Light blue', 'תכלת'], blue: ['Blue', 'כחול'], navy: ['Navy', 'כחול כהה'], purple: ['Purple', 'סגול'],
+  black: ['Black', 'שחור'], gray: ['Gray', 'אפור'], white: ['White', 'לבן'], beige: ['Beige', "בז'"], brown: ['Brown', 'חום'], burgundy: ['Burgundy', 'בורדו'], red: ['Red', 'אדום'], pink: ['Pink', 'ורוד'], orange: ['Orange', 'כתום'], yellow: ['Yellow', 'צהוב'], olive: ['Olive', 'זית'], green: ['Green', 'ירוק'], cyan: ['Cyan', 'טורקיז'], lightblue: ['Light blue', 'תכלת'], blue: ['Blue', 'כחול'], navy: ['Navy', 'כחול כהה'], purple: ['Purple', 'סגול'],
   spring: ['Spring', 'אביב'], summer: ['Summer', 'קיץ'], fall: ['Fall', 'סתיו'], winter: ['Winter', 'חורף'],
   casual: ['Casual', "קז'ואל"], work: ['Work', 'עבודה'], evening: ['Evening', 'ערב'], sport: ['Sport', 'ספורט'],
 };

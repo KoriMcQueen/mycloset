@@ -117,7 +117,7 @@ export async function saveEdit(id: string, edit: ColorEdit) {
     await db.images.bulkAdd(rows);
     const old = [item.thumbId, item.imageId === baseId ? undefined : item.imageId].filter((x) => x !== undefined && x !== item.originalImageId);
     await db.images.bulkDelete(old as string[]);
-    await db.items.update(id, { imageId, thumbId, baseImageId: plain ? undefined : baseId, edit: plain ? undefined : edit, colors, palette: item.palette ?? 'auto', shade: undefined, updatedAt: Date.now() });
+    await db.items.update(id, { imageId, thumbId, baseImageId: plain ? undefined : baseId, edit: plain ? undefined : edit, colors, palette: item.palette === 'hand' ? 'hand' : 'auto2', shade: undefined, updatedAt: Date.now() });
   });
 }
 
