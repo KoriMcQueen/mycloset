@@ -33,7 +33,7 @@ describe('filters', () => {
   it('keeps my order', () => expect(ids({})).toEqual(['b', 'a', 'c']));
   it('matches any choice in a group and every group', () => expect(ids({ seasons: ['winter'], brands: ['H&M'] })).toEqual(['b']));
   it('needs every search word', () => expect(ids({ query: 'h&m TOP' })).toEqual(['c']));
-  it('has a reset value for every filter', () => expect(Object.keys(NO_FILTERS).sort()).toEqual(['brands', 'category', 'colors', 'query', 'seasons', 'sort', 'styles']));
+  it('has a reset value for every filter', () => expect(Object.keys(NO_FILTERS).sort()).toEqual(['brands', 'category', 'colors', 'query', 'seasons', 'shades', 'sort', 'styles']));
   it('puts items without a price last', () => expect(ids({ sort: 'price' })).toEqual(['a', 'c', 'b']));
 });
 

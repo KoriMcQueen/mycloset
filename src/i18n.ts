@@ -1,3 +1,4 @@
+import { shadeOf, type Shade } from './lib/shade';
 import { useSyncExternalStore } from 'react';
 import type { Vibe } from './lib/vibe';
 import type { Category, ClothingItem, ColorName, Season, Style, Subcategory } from './types';
@@ -23,7 +24,7 @@ const en = {
   rain: 'Good in the rain', rating: 'Rating', stars: '{n} out of 5', main_color: 'Main colour', 
   delete: 'Delete item', missing: 'This item is no longer in your closet',
   outfit_options: 'Outfit options', picture_options: 'Picture options', tap_to_save: 'Tap to save', save_image: 'Save as image', edit: 'Edit', delete_it: 'Delete', image_failed: 'The picture could not be made. Try again.',
-  mine: 'Mine', inspo: 'Inspiration', pictures: '{n} pictures', add_pictures: 'Add pictures',
+  shade: 'Shade', mine: 'Mine', inspo: 'Inspiration', pictures: '{n} pictures', add_pictures: 'Add pictures',
   inspo_empty: 'Outfits you want to copy', inspo_empty_body: 'Save pictures from Pinterest to your photos and add them here.',
   inspo_deleted: 'Picture deleted', delete_picture: 'Delete picture',
   log_outfit: 'Log outfit', log_for: 'Log for {d}', log_new: 'Put together a new one', log_saved: 'Or choose a saved outfit',
@@ -74,7 +75,7 @@ const he: Record<Key, string> = {
   rain: 'מתאים לגשם', rating: 'דירוג', stars: '{n} מתוך 5', main_color: 'צבע ראשי', 
   delete: 'מחיקת הפריט', missing: 'הפריט כבר לא בארון',
   outfit_options: 'אפשרויות ללוק', picture_options: 'אפשרויות לתמונה', tap_to_save: 'לחיצה לשמירה', save_image: 'שמירה כתמונה', edit: 'עריכה', delete_it: 'מחיקה', image_failed: 'לא הצלחנו ליצור את התמונה. אפשר לנסות שוב.',
-  mine: 'שלי', inspo: 'השראה', pictures: '{n} תמונות', add_pictures: 'הוספת תמונות',
+  shade: 'גוון', mine: 'שלי', inspo: 'השראה', pictures: '{n} תמונות', add_pictures: 'הוספת תמונות',
   inspo_empty: 'לוקים ששווה להעתיק', inspo_empty_body: 'שומרים תמונות מ-Pinterest בגלריה ומוסיפים אותן כאן.',
   inspo_deleted: 'התמונה נמחקה', delete_picture: 'מחיקת התמונה',
   log_outfit: 'רישום לוק', log_for: 'רישום ל-{d}', log_new: 'הרכבת לוק חדש', log_saved: 'או בחירה מהלוקים השמורים',
@@ -156,6 +157,7 @@ export const t = (key: Key, vars: Record<string, string | number> = {}) =>
   (lang === 'he' ? he : en)[key].replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
 export const vibeName = (v: Vibe) => vibes[v][lang === 'he' ? 1 : 0];
 export const term = (key: Term) => terms[key][lang === 'he' ? 1 : 0];
+export const shadeName = (s: Shade) => s.names[lang === 'he' ? 1 : 0];
 export const countItems = (n: number) => (n === 1 ? t('oneItem') : t('items', { n }));
 export const countOutfits = (n: number) => (n === 1 ? t('oneOutfit') : t('outfits', { n }));
 export const showDate = (d: Date) => d.toLocaleDateString(lang === 'he' ? 'he-IL' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -164,7 +166,7 @@ export const itemTitle = (i: ClothingItem) => i.name ?? (i.subcategory ? term(i.
 
 /** Text used by search, in both languages, so either one finds an item. */
 export const searchText = (i: ClothingItem) =>
-  [i.name, i.brand, ...[i.category, i.subcategory, ...i.colors.map((c) => c.name), ...i.seasons, ...i.styles].flatMap((k) => (k ? terms[k] : []))]
+  [i.name, i.brand, ...[i.category, i.subcategory, ...i.colors.map((c) => c.name), ...i.seasons, ...i.styles].flatMap((k) => (k ? terms[k] : [])), ...(shadeOf(i)?.names ?? [])]
     .filter(Boolean).join(' ');
 
 /** Re-renders the component when the language changes. */

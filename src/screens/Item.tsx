@@ -2,7 +2,9 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { ChevronDown, Palette, ShoppingBag, Star, Trash2 } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { db, deleteItem, purgeDeleted, restoreItem, today, UNDO_TIME, updateItem } from '../db';
-import { itemTitle, t, term, useLang } from '../i18n';
+import { itemTitle, shadeName, t, term, useLang } from '../i18n';
+import { SWATCH } from '../lib/color';
+import { shadeOf, SHADES, withShade } from '../lib/shade';
 import { retryItem, useOriginal } from '../lib/upload';
 import { go, goBack } from '../nav';
 import { WornIn } from './Outfits';
@@ -10,11 +12,6 @@ import { COLORS, CURRENCIES, SEASONS, STYLES, type ClothingItem, type ColorName,
 import { arriveAt, leaveFrom, pulse } from '../ui/motion';
 import { BrandInput, CategoryChips, TextInput, TypeSelect } from '../ui/ItemFields';
 import { Button, Chip, ChipGroup, Field, IconButton, PageHeader, Photo, done, toast, toggle } from '../ui/parts';
-
-export const SWATCH: Record<ColorName, string> = {
-  black: '#17181a', gray: '#8d8f94', white: '#fafafa', beige: '#d8c7a9', brown: '#5f4636', burgundy: '#5c1524', red: '#b7262b', pink: '#e8a7b5',
-  orange: '#d9682a', yellow: '#efd26b', olive: '#6b6a3b', green: '#2f6b46', lightblue: '#a9c8ee', blue: '#2f5fa8', navy: '#1f2747', purple: '#6a4c93',
-};
 
 export function Item({ id }: { id: string }) {
   useLang();
@@ -39,9 +36,10 @@ export function Item({ id }: { id: string }) {
   };
   const busy = item.processing === 'queued' || item.processing === 'working';
   const main = item.colors[0]?.name;
+  const shade = shadeOf(item);
   const setMain = (name: ColorName) => {
     const rest = item.colors.filter((c) => c.name !== name);
-    save({ colors: [item.colors.find((c) => c.name === name) ?? { name, hex: SWATCH[name], ratio: 1 }, ...rest.slice(main && !item.colors.some((c) => c.name === name) ? 1 : 0)] });
+    save({ shade: undefined, colors: [item.colors.find((c) => c.name === name) ?? { name, hex: SWATCH[name], ratio: 1 }, ...rest.slice(main && !item.colors.some((c) => c.name === name) ? 1 : 0)] });
   };
 
   return (
@@ -67,8 +65,9 @@ export function Item({ id }: { id: string }) {
         <CategoryChips item={item} />
         {item.category && <Field label={t('type')}><TypeSelect item={{ ...item, draft: undefined }} /></Field>}
         <Field label={t('brand')}><BrandInput item={item} /></Field>
-        <fieldset>
-          <legend className="mb-1.5 text-sm text-muted">{t('main_color')}{main && `: ${term(main)}`}</legend>
+        {/* A fieldset is as wide as what is in it unless told otherwise, and the shades scroll. */}
+        <fieldset className="min-w-0">
+          <legend className="mb-1.5 text-sm text-muted">{t('main_color')}{main && `: ${term(main)}${shade ? `, ${shadeName(shade)}` : ''}`}</legend>
           <div className="grid grid-cols-8 justify-items-center gap-y-1">
             {COLORS.map((c) => (
               <button key={c} type="button" aria-label={term(c)} aria-pressed={main === c} onClick={(e) => { pulse(e.currentTarget.firstElementChild); setMain(c); }} className="grid size-11 place-items-center rounded-full">
@@ -76,6 +75,15 @@ export function Item({ id }: { id: string }) {
               </button>
             ))}
           </div>
+          {main && (
+            <div role="group" aria-label={t('shade')} className="scroller -mx-5 mt-2 gap-2 px-5">
+              {SHADES[main].map((s) => (
+                <Chip key={s.id} on={shade?.id === s.id} onClick={() => save(withShade(item, s))}>
+                  <span className="size-4 shrink-0 rounded-full border border-line" style={{ background: s.hex }} /><span className="whitespace-nowrap">{shadeName(s)}</span>
+                </Chip>
+              ))}
+            </div>
+          )}
         </fieldset>
         <ChipGroup label={t('season')}>{SEASONS.map((s) => <Chip key={s} on={item.seasons.includes(s)} onClick={() => save({ seasons: toggle(item.seasons, s) })}>{term(s)}</Chip>)}</ChipGroup>
         <fieldset>

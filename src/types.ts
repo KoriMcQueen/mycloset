@@ -74,6 +74,8 @@ export interface ClothingItem extends Base {
   name?: string;
   /** First entry is the dominant colour. */
   colors: ItemColor[];
+  /** Shade of the dominant colour, only when chosen by hand. */
+  shade?: string;
   seasons: Season[];
   styles: Style[];
   warmth: number;

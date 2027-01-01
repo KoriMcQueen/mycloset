@@ -7,6 +7,7 @@ import { TINY } from './photos';
 import { LOOK } from '../look/figure';
 import { extractColors } from './color';
 import { finishImage, normalizePhoto } from './image';
+import { isShade } from './shade';
 import { storePicture } from './inspo';
 import { processQueue } from './upload';
 import { VIBES } from './vibe';
@@ -85,7 +86,7 @@ export function cleanItem(raw: Record<string, unknown>, index: number): Clothing
     baseImageId: text(raw.baseImageId), edit: cleanEdit(raw.edit),
     category,
     subcategory: category && pick(SUBCATEGORIES[category] as readonly NonNullable<ClothingItem['subcategory']>[], raw.subcategory),
-    name: text(raw.name), brand: text(raw.brand), colors,
+    name: text(raw.name), brand: text(raw.brand), colors, shade: isShade(raw.shade) ? raw.shade : undefined,
     seasons: pickAll(SEASONS, raw.seasons), styles: pickAll(STYLES, raw.styles),
     warmth: num(raw.warmth, 1, 5) ?? 3, waterproof: raw.waterproof === true,
     price: num(raw.price, 0, 1e7), currency: pick(CURRENCIES, raw.currency) ?? 'ILS',

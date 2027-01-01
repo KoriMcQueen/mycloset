@@ -4,8 +4,9 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { create } from 'zustand';
 import { db } from '../db';
-import { countItems, itemTitle, searchText, t, term, useLang } from '../i18n';
-import { colorRail, filterItems, NO_FILTERS, type Filters } from '../lib/closet';
+import { countItems, itemTitle, searchText, shadeName, t, term, useLang } from '../i18n';
+import { SHADES } from '../lib/shade';
+import { colorRail, filterItems, shadesIn, NO_FILTERS, type Filters } from '../lib/closet';
 import { go } from '../nav';
 import { CATEGORIES, SEASONS, STYLES, type ClothingItem, type ColorName } from '../types';
 import { DayLook } from '../ui/DayLook';
@@ -112,7 +113,8 @@ export function Closet({ visible }: { visible: boolean }) {
         </section>
       ) : (
         <>
-          <ColorRail rail={rail} chosen={f.colors} onPick={(c) => set({ colors: toggle(f.colors, c) })} />
+          <ColorRail rail={rail} chosen={f.colors} onPick={(c) => set({ colors: toggle(f.colors, c), shades: f.shades.filter((s) => !SHADES[c].some((x) => x.id === s)) })} />
+          <ShadeRow items={items} colors={f.colors} chosen={f.shades} onPick={(s) => set({ shades: toggle(f.shades, s) })} />
           <div className="mt-5 flex gap-2 px-5">
             <div className="relative flex-1">
               <Search size={18} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted" />
@@ -231,6 +233,21 @@ function ColorRail({ rail, chosen, onPick }: { rail: ReturnType<typeof colorRail
           </button>
         );
       })}
+    </div>
+  );
+}
+
+/** The shades of the chosen colours, only the ones the closet has. One alone would not narrow anything. */
+function ShadeRow({ items, colors, chosen, onPick }: { items: ClothingItem[]; colors: ColorName[]; chosen: string[]; onPick: (id: string) => void }) {
+  const rows = colors.map((c) => shadesIn(items, c)).filter((r) => r.length > 1);
+  if (!rows.length) return null;
+  return (
+    <div role="group" aria-label={t('shade')} className="scroller mt-3 gap-2 px-5">
+      {rows.flat().map((s) => (
+        <Chip key={s.id} on={chosen.includes(s.id)} onClick={() => onPick(s.id)}>
+          <span className="size-4 shrink-0 rounded-full border border-line" style={{ background: s.hex }} /><span className="whitespace-nowrap">{shadeName(s)}</span><span className="tabular-nums opacity-60">{s.n}</span>
+        </Chip>
+      ))}
     </div>
   );
 }
