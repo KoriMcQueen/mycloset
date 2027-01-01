@@ -34,6 +34,8 @@ export interface ItemColor {
   hex: string;
   name: ColorName;
   ratio: number;
+  /** Id of its shade, only when chosen by hand. */
+  shade?: string;
 }
 
 export interface Base {
@@ -74,8 +76,10 @@ export interface ClothingItem extends Base {
   name?: string;
   /** First entry is the dominant colour. */
   colors: ItemColor[];
-  /** Shade of the dominant colour, only when chosen by hand. */
+  /** Shade of the dominant colour, from the first version with shades. Now it is kept in the colour. */
   shade?: string;
+  /** Who filled in the colours after the first: the app from the photo, or the person. Missing while nobody has. */
+  palette?: 'auto' | 'hand';
   seasons: Season[];
   styles: Style[];
   warmth: number;

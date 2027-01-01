@@ -7,6 +7,7 @@ import { TINY } from './photos';
 import { LOOK } from '../look/figure';
 import { extractColors } from './color';
 import { finishImage, normalizePhoto } from './image';
+import { fillPalettes } from './palette';
 import { isShade } from './shade';
 import { storePicture } from './inspo';
 import { processQueue } from './upload';
@@ -69,7 +70,7 @@ export function cleanItem(raw: Record<string, unknown>, index: number): Clothing
   const category = pick(CATEGORIES, raw.category);
   const colors = (Array.isArray(raw.colors) ? raw.colors : []).flatMap((c): ItemColor[] => {
     const name = pick(COLORS, c?.name);
-    return name && /^#[0-9a-f]{6}$/i.test(c?.hex) ? [{ name, hex: c.hex, ratio: num(c.ratio, 0, 1) ?? 1 }] : [];
+    return name && /^#[0-9a-f]{6}$/i.test(c?.hex) ? [{ name, hex: c.hex, ratio: num(c.ratio, 0, 1) ?? 1, ...(isShade(c.shade) ? { shade: c.shade } : {}) }] : [];
   });
   const ref = raw.importRef as { source?: string; key?: string } | undefined;
   const key = text(ref?.key);
@@ -86,7 +87,7 @@ export function cleanItem(raw: Record<string, unknown>, index: number): Clothing
     baseImageId: text(raw.baseImageId), edit: cleanEdit(raw.edit),
     category,
     subcategory: category && pick(SUBCATEGORIES[category] as readonly NonNullable<ClothingItem['subcategory']>[], raw.subcategory),
-    name: text(raw.name), brand: text(raw.brand), colors, shade: isShade(raw.shade) ? raw.shade : undefined,
+    name: text(raw.name), brand: text(raw.brand), colors, shade: isShade(raw.shade) ? raw.shade : undefined, palette: pick(['auto', 'hand'] as const, raw.palette),
     seasons: pickAll(SEASONS, raw.seasons), styles: pickAll(STYLES, raw.styles),
     warmth: num(raw.warmth, 1, 5) ?? 3, waterproof: raw.waterproof === true,
     price: num(raw.price, 0, 1e7), currency: pick(CURRENCIES, raw.currency) ?? 'ILS',
@@ -248,6 +249,7 @@ export async function prepareImport(read: Read): Promise<PendingImport> {
         onProgress(Math.min(1, (from + BATCH) / list.length));
       }
       void processQueue();
+      void fillPalettes();
       return failed;
     },
   };

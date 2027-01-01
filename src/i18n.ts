@@ -24,7 +24,7 @@ const en = {
   rain: 'Good in the rain', rating: 'Rating', stars: '{n} out of 5', main_color: 'Main colour', 
   delete: 'Delete item', missing: 'This item is no longer in your closet',
   outfit_options: 'Outfit options', picture_options: 'Picture options', tap_to_save: 'Tap to save', save_image: 'Save as image', edit: 'Edit', delete_it: 'Delete', image_failed: 'The picture could not be made. Try again.',
-  shade: 'Shade', mine: 'Mine', inspo: 'Inspiration', pictures: '{n} pictures', add_pictures: 'Add pictures',
+  shade: 'Shade', item_colors: 'Colours', main_one: 'Main', add_color: 'Add colour', make_main: 'Make main', take_off: 'Remove', mine: 'Mine', inspo: 'Inspiration', pictures: '{n} pictures', add_pictures: 'Add pictures',
   inspo_empty: 'Outfits you want to copy', inspo_empty_body: 'Save pictures from Pinterest to your photos and add them here.',
   inspo_deleted: 'Picture deleted', delete_picture: 'Delete picture',
   log_outfit: 'Log outfit', log_for: 'Log for {d}', log_new: 'Put together a new one', log_saved: 'Or choose a saved outfit',
@@ -75,7 +75,7 @@ const he: Record<Key, string> = {
   rain: 'מתאים לגשם', rating: 'דירוג', stars: '{n} מתוך 5', main_color: 'צבע ראשי', 
   delete: 'מחיקת הפריט', missing: 'הפריט כבר לא בארון',
   outfit_options: 'אפשרויות ללוק', picture_options: 'אפשרויות לתמונה', tap_to_save: 'לחיצה לשמירה', save_image: 'שמירה כתמונה', edit: 'עריכה', delete_it: 'מחיקה', image_failed: 'לא הצלחנו ליצור את התמונה. אפשר לנסות שוב.',
-  shade: 'גוון', mine: 'שלי', inspo: 'השראה', pictures: '{n} תמונות', add_pictures: 'הוספת תמונות',
+  shade: 'גוון', item_colors: 'צבעים', main_one: 'ראשי', add_color: 'הוספת צבע', make_main: 'הגדרה כראשי', take_off: 'הסרה', mine: 'שלי', inspo: 'השראה', pictures: '{n} תמונות', add_pictures: 'הוספת תמונות',
   inspo_empty: 'לוקים ששווה להעתיק', inspo_empty_body: 'שומרים תמונות מ-Pinterest בגלריה ומוסיפים אותן כאן.',
   inspo_deleted: 'התמונה נמחקה', delete_picture: 'מחיקת התמונה',
   log_outfit: 'רישום לוק', log_for: 'רישום ל-{d}', log_new: 'הרכבת לוק חדש', log_saved: 'או בחירה מהלוקים השמורים',
@@ -166,7 +166,7 @@ export const itemTitle = (i: ClothingItem) => i.name ?? (i.subcategory ? term(i.
 
 /** Text used by search, in both languages, so either one finds an item. */
 export const searchText = (i: ClothingItem) =>
-  [i.name, i.brand, ...[i.category, i.subcategory, ...i.colors.map((c) => c.name), ...i.seasons, ...i.styles].flatMap((k) => (k ? terms[k] : [])), ...(shadeOf(i)?.names ?? [])]
+  [i.name, i.brand, ...[i.category, i.subcategory, ...i.colors.map((c) => c.name), ...i.seasons, ...i.styles].flatMap((k) => (k ? terms[k] : [])), ...i.colors.flatMap((_, n) => shadeOf(i, n)?.names ?? [])]
     .filter(Boolean).join(' ');
 
 /** Re-renders the component when the language changes. */

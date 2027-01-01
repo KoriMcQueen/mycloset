@@ -22,7 +22,7 @@ it('trusts a correction over the photo', () => {
 it('does not guess from a colour chosen only by name', () => {
   const purple = item('purple', SWATCH.purple);
   expect(shadeOf(purple)).toBeUndefined();
-  const lilac = { ...purple, ...withShade(purple, SHADES.purple[0]) };
+  const lilac = { ...purple, colors: [withShade(purple.colors[0], SHADES.purple[0])] };
   expect([shadeOf(lilac)?.id, lilac.colors[0].hex]).toEqual(['lilac', SHADES.purple[0].hex]);
 });
 it('keeps a shade chosen by hand, until the main colour is another', () => {

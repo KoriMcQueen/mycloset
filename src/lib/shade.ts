@@ -1,4 +1,4 @@
-import type { ClothingItem, ColorEdit, ColorName } from '../types';
+import type { ClothingItem, ColorEdit, ColorName, ItemColor } from '../types';
 import { hexToLab, SWATCH } from './color';
 import { recolor } from './recolor';
 
@@ -29,7 +29,7 @@ export const isShade = (id: unknown): id is string => typeof id === 'string' && 
 export const shadeById = (id: string) => ALL.get(id);
 
 /** A colour picked by name has a stand-in for its value, which another choice may replace. */
-const standIn = (name: ColorName, hex: string) => hex === SWATCH[name] || SHADES[name].some((x) => x.hex === hex);
+export const standIn = (name: ColorName, hex: string) => hex === SWATCH[name] || SHADES[name].some((x) => x.hex === hex);
 
 /** The cloth after a correction in the colour editor, free of the folds and light the photo has. */
 function corrected(e: ColorEdit) {
@@ -48,22 +48,20 @@ const gap = (p: string, q: string, name?: ColorName) => {
   return Math.hypot((a[0] - b[0]) * light, (a[1] - b[1]) * tint, (a[2] - b[2]) * tint);
 };
 
-/** The shade of an item's main colour: as chosen by hand, or the closest one to its real colour. */
-export function shadeOf(item: Pick<ClothingItem, 'colors' | 'shade' | 'edit'>): Shade | undefined {
-  const main = item.colors[0];
-  if (!main) return undefined;
-  const list = SHADES[main.name];
-  const chosen = list.find((x) => x.id === item.shade);
+/** The shade of one of an item's colours, the main one unless told otherwise: as chosen by hand, or the closest one to its real colour. */
+export function shadeOf(item: Pick<ClothingItem, 'colors' | 'shade' | 'edit'>, n = 0): Shade | undefined {
+  const color = item.colors[n];
+  if (!color) return undefined;
+  const list = SHADES[color.name];
+  const id = color.shade ?? (n ? undefined : item.shade);
+  const chosen = list.find((x) => x.id === id);
   if (chosen) return chosen;
-  if (main.hex === SWATCH[main.name]) return undefined;
+  if (color.hex === SWATCH[color.name]) return undefined;
   const real = item.edit && corrected(item.edit);
-  // A correction can be of a print. It counts for the whole only when it is near the main colour.
-  const hex = real && gap(real, main.hex) < 14 ? real : main.hex;
-  return list.reduce((best, x) => (gap(x.hex, hex, main.name) < gap(best.hex, hex, main.name) ? x : best));
+  // The correction was of one cloth. It counts for the colour it is near.
+  const hex = real && gap(real, color.hex) < 14 ? real : color.hex;
+  return list.reduce((best, x) => (gap(x.hex, hex, color.name) < gap(best.hex, hex, color.name) ? x : best));
 }
 
-/** What to save when a shade is chosen by hand. */
-export function withShade(item: ClothingItem, shade: Shade): Partial<ClothingItem> {
-  const [main, ...rest] = item.colors;
-  return { shade: shade.id, ...(standIn(main.name, main.hex) ? { colors: [{ ...main, hex: shade.hex }, ...rest] } : {}) };
-}
+/** A colour with a shade chosen by hand. */
+export const withShade = (color: ItemColor, shade: Shade): ItemColor => ({ ...color, shade: shade.id, hex: standIn(color.name, color.hex) ? shade.hex : color.hex });

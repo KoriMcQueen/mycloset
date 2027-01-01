@@ -3,6 +3,7 @@ import type { ClothingItem, ColorEdit, Currency } from '../types';
 import { removeBg } from './bg';
 import { extractColors } from './color';
 import { finishImage, normalizePhoto } from './image';
+import { clothsOf, fillPalettes, paletteFor } from './palette';
 import { isPlain, NO_EDIT, renderEdit } from './recolor';
 
 /** Adds photos as drafts and starts processing. Returns how many files could not be read. */
@@ -45,6 +46,7 @@ export async function processQueue() {
     }
   } finally {
     running = false;
+    void fillPalettes().catch(console.warn);
   }
 }
 
@@ -79,7 +81,7 @@ async function storeFinished(item: ClothingItem, blob: Blob, processing: 'done' 
     const old = [current.imageId, current.thumbId, current.baseImageId].filter((x) => x !== undefined && x !== current.originalImageId);
     await db.images.bulkDelete(old as string[]);
     await db.items.update(item.id, {
-      imageId, thumbId, baseImageId: undefined, edit: undefined, processing, updatedAt: Date.now(),
+      imageId, thumbId, baseImageId: undefined, edit: undefined, processing, palette: current.palette === 'hand' ? 'hand' : undefined, updatedAt: Date.now(),
       // A photo with its background still in place would give the wall's colour.
       ...(processing === 'done' && !current.colors.length ? { colors } : {}),
     });
@@ -105,6 +107,9 @@ export async function saveEdit(id: string, edit: ColorEdit) {
   bitmap.close();
   const png = await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('encode-failed'))), 'image/png'));
   const { image, thumb, pixels } = await finishImage(png);
+  // The photo now shows the real colours, so they are read again. Someone who chose how many there are gets that many.
+  const fresh = { ...item, colors: extractColors(pixels).slice(0, 1) };
+  const colors = paletteFor(fresh, clothsOf(pixels), item.palette === 'hand' ? item.colors.length : undefined);
   const thumbId = uid();
   const imageId = plain ? baseId! : uid();
   const rows = [await packImage(thumbId, thumb), ...(plain ? [] : [await packImage(imageId, image)])];
@@ -112,7 +117,7 @@ export async function saveEdit(id: string, edit: ColorEdit) {
     await db.images.bulkAdd(rows);
     const old = [item.thumbId, item.imageId === baseId ? undefined : item.imageId].filter((x) => x !== undefined && x !== item.originalImageId);
     await db.images.bulkDelete(old as string[]);
-    await db.items.update(id, { imageId, thumbId, baseImageId: plain ? undefined : baseId, edit: plain ? undefined : edit, colors: extractColors(pixels), shade: undefined, updatedAt: Date.now() });
+    await db.items.update(id, { imageId, thumbId, baseImageId: plain ? undefined : baseId, edit: plain ? undefined : edit, colors, palette: item.palette ?? 'auto', shade: undefined, updatedAt: Date.now() });
   });
 }
 
