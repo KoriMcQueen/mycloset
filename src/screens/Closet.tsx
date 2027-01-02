@@ -82,7 +82,7 @@ export function Closet({ visible }: { visible: boolean }) {
           <Title text={t('closet')} />
           {items.length > 0 && <RollingText className="text-muted" text={countItems(shown.length)} />}
         </div>
-        {!items.length && <SettingsButton />}
+        <SettingsButton />
       </header>
 
       {wishes && (
