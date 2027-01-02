@@ -7,6 +7,7 @@ import { insightsOf, type Insights as Data, type Use } from '../lib/insights';
 import { go } from '../nav';
 import type { Filters } from '../lib/closet';
 import { colorRail, NO_FILTERS } from '../lib/closet';
+import { SettingsButton } from '../ui/SettingsButton';
 import { Title } from '../ui/Title';
 import { leaveFrom } from '../ui/motion';
 import { Button, Photo } from '../ui/parts';
@@ -29,7 +30,7 @@ export function Insights() {
   if (!data) return null;
   return (
     <main className="mx-auto max-w-xl pb-32 pt-[max(20px,env(safe-area-inset-top))]">
-      <div className="px-5"><Title text={t('insights')} /></div>
+      <header className="flex items-end justify-between ps-5 pe-3"><Title text={t('insights')} /><SettingsButton /></header>
       {data.items ? <Page data={data} now={now} /> : <p className="px-5 pt-5 text-muted">{t('insights_empty')}</p>}
     </main>
   );

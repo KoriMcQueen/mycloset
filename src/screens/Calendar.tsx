@@ -10,6 +10,7 @@ import type { CalendarLog, ClothingItem, Outfit } from '../types';
 import { CreateWays } from '../ui/CreateWays';
 import { FlatLook } from '../ui/FlatLook';
 import { Button, Field, IconButton, Sheet, done, toast } from '../ui/parts';
+import { SettingsButton } from '../ui/SettingsButton';
 import { Title } from '../ui/Title';
 import { useLooks } from './Outfits';
 
@@ -48,7 +49,7 @@ export function Calendar() {
   const here = on(day);
   return (
     <main className="mx-auto max-w-xl pb-32 pt-[max(20px,env(safe-area-inset-top))]">
-      <header className="ps-5 pe-3"><Title text={t('calendar')} /></header>
+      <header className="flex items-end justify-between ps-5 pe-3"><Title text={t('calendar')} /><SettingsButton /></header>
       <div className="flex items-center justify-between px-2 pt-4">
         <IconButton label={t('month_before')} onClick={() => move(-1)}><Prev size={22} /></IconButton>
         <h2 className="text-lg font-semibold" aria-live="polite">{month.toLocaleDateString(locale, { month: 'long', year: 'numeric' })}</h2>

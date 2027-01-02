@@ -13,6 +13,7 @@ import { FlatLook } from '../ui/FlatLook';
 import { LookMode, useFigureMode } from '../ui/LookMode';
 import { Runway } from '../ui/Runway';
 import { HoldMenu, useHold, type Held } from '../ui/HoldMenu';
+import { SettingsButton } from '../ui/SettingsButton';
 import { Title } from '../ui/Title';
 import { WearSheet } from './Calendar';
 import { arriveBox, followLight, hasSpot, leaveBox, revealFrom, RollingText, SwapIcon } from '../ui/motion';
@@ -79,11 +80,14 @@ export function Outfits() {
           <Title text={t('studio')} />
           {mine ? all.length > 0 && <RollingText className="text-muted" text={countOutfits(all.length)} /> : !!pictures?.length && <RollingText className="text-muted" text={t('pictures', { n: pictures.length })} />}
         </div>
+        <div className="flex">
         {!mine ? <AddPictures /> : all.length > 0 && (
           <IconButton label={t(view === 'runway' ? 'view_grid' : 'view_runway')} onClick={(e) => { const at = { x: e.clientX, y: e.clientY }; useView.setState({ view: view === 'runway' ? 'grid' : 'runway' }); requestAnimationFrame(() => revealFrom(list.current, at)); }}>
             <SwapIcon id={view}>{view === 'runway' ? <LayoutGrid size={22} /> : <GalleryHorizontal size={22} />}</SwapIcon>
           </IconButton>
         )}
+        <SettingsButton />
+        </div>
       </header>
       <div className="flex items-center justify-between ps-5 pe-3 pt-4">
         <div role="group" aria-label={t('show_as')} className="flex shrink-0 rounded-full border border-line bg-card p-0.5 text-sm">

@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useScroll, useTransform } from 'motion/react';
-import { Check, CloudRain, MapPin, MessageCircle, Shuffle, Sun, ThumbsDown } from 'lucide-react';
+import { Check, CloudRain, MapPin, MessageCircle, Settings, Shuffle, Sun, ThumbsDown } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { t, useLang, vibeName } from '../i18n';
 import { keyOf, propose, type Idea } from '../lib/stylist';
@@ -46,8 +46,11 @@ export function DayLook({ visible }: { visible: boolean }) {
   const word = new Date(`${now}T12:00`).toLocaleDateString(lang === 'he' ? 'he-IL' : 'en-GB', { weekday: 'long' });
   return (
     <section data-top aria-label={t('day_look')} className="relative overflow-hidden bg-tile text-on-tile">
-      <motion.div style={{ y: drift }} className="absolute inset-x-3 top-[max(20px,env(safe-area-inset-top))]"><BigWord text={word} /></motion.div>
-      <div className={`relative h-[44dvh] max-h-110 ${figure ? 'mt-[max(44px,calc(env(safe-area-inset-top)+24px))]' : 'mt-[calc(max(20px,env(safe-area-inset-top))+min(26vw,150px))]'}`}>
+      <div className="absolute inset-x-0 top-[max(6px,env(safe-area-inset-top))] z-10 flex justify-end px-3">
+        <button type="button" onClick={() => go('options')} className="press inline-flex min-h-11 items-center gap-1.5 px-2 font-semibold"><Settings size={20} />{t('settings')}</button>
+      </div>
+      <motion.div style={{ y: drift }} className="absolute inset-x-3 top-[calc(max(6px,env(safe-area-inset-top))+40px)]"><BigWord text={word} /></motion.div>
+      <div className={`relative h-[44dvh] max-h-110 ${figure ? 'mt-[max(64px,calc(env(safe-area-inset-top)+50px))]' : 'mt-[calc(max(6px,env(safe-area-inset-top))+36px+min(26vw,150px))]'}`}>
         <AnimatePresence mode="popLayout" initial={false}>
           {idea && (
             <motion.div key={idea.key} className="absolute inset-0" initial={{ opacity: 0, x: lang === 'he' ? -50 : 50 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: lang === 'he' ? 50 : -50 }} transition={{ type: 'spring', stiffness: 300, damping: 32 }}

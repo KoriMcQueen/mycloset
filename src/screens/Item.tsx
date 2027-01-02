@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ChevronDown, Palette, ShoppingBag, Star, Trash2 } from 'lucide-react';
+import { ChevronDown, Palette, UserRoundX, ShoppingBag, Star, Trash2 } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { db, deleteItem, purgeDeleted, restoreItem, today, UNDO_TIME, updateItem } from '../db';
 import { itemTitle, t, term, useLang } from '../i18n';
@@ -8,6 +8,8 @@ import { go, goBack } from '../nav';
 import { WornIn } from './Outfits';
 import { CURRENCIES, SEASONS, STYLES, type ClothingItem, type Currency } from '../types';
 import { arriveAt, leaveFrom, pulse } from '../ui/motion';
+import { useCutSheet } from '../ui/CutPerson';
+import { isDemo } from '../ui/env';
 import { ColorFields } from '../ui/ColorFields';
 import { BrandInput, CategoryChips, TextInput, TypeSelect } from '../ui/ItemFields';
 import { Button, Chip, ChipGroup, Field, IconButton, PageHeader, Photo, done, toast, toggle } from '../ui/parts';
@@ -42,7 +44,7 @@ export function Item({ id }: { id: string }) {
         <Photo id={item.imageId ?? item.originalImageId} alt={itemTitle(item)} onReady={(img) => arriveAt(img, item.id)} className={`mx-auto block h-[46dvh] w-full ${busy ? 'breathe' : ''}`} />
         {busy && <p className="absolute inset-x-0 bottom-3 text-center text-sm">{t(item.processing as 'queued' | 'working')}</p>}
       </div>
-      {!busy && item.imageId && <div className="px-5 pt-3"><Button kind="quiet" onClick={() => go(`color-${item.id}`)}><Palette size={20} />{t('edit_color')}</Button></div>}
+      {!busy && item.imageId && <div className="flex flex-wrap gap-2 px-5 pt-3"><Button kind="quiet" onClick={() => go(`color-${item.id}`)}><Palette size={20} />{t('edit_color')}</Button>{!isDemo && item.originalImageId && <Button kind="quiet" onClick={() => useCutSheet.setState({ id: item.id })}><UserRoundX size={20} />{t('cut_person')}</Button>}</div>}
       {!busy && item.originalImageId && (
         <div className="flex flex-wrap items-center gap-x-5 px-5 pt-2">
           {item.processing === 'failed' && <p className="w-full pt-2 text-alert">{t('bg_failed')}</p>}

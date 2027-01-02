@@ -10,6 +10,7 @@ import { ColorEditor } from './screens/ColorEditor';
 import { Create, EditOutfit } from './screens/Create';
 import { Closet } from './screens/Closet';
 import { Insights } from './screens/Insights';
+import { CutPerson } from './ui/CutPerson';
 import { Inspo } from './screens/Inspo';
 import { Item } from './screens/Item';
 import { NewItems } from './screens/NewItems';
@@ -106,6 +107,7 @@ export function App() {
       {withNav && <NavBar active={TABS.find((name) => name === route.page)} />}
       {withNav && <AddMenu />}
       <ImportSheet />
+      <CutPerson />
       <Toast />
       {updateReady && (
         <div className="fixed inset-x-4 top-[max(12px,env(safe-area-inset-top))] z-40 mx-auto flex max-w-md items-center justify-between rounded bg-ink py-1 ps-4 text-on-ink shadow-lg">

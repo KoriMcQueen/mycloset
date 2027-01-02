@@ -1,13 +1,14 @@
 import { db, newItem, packImage, uid, unpackImage, updateItem } from '../db';
 import type { ClothingItem, ColorEdit, Currency } from '../types';
-import { removeBg } from './bg';
+import { cutClothes, removeBg } from './bg';
+import type { Cut } from './cloth.worker';
 import { extractColors } from './color';
 import { finishImage, normalizePhoto } from './image';
 import { clothsOf, fillPalettes, paletteFor } from './palette';
 import { isPlain, NO_EDIT, renderEdit } from './recolor';
 
 /** Adds photos as drafts and starts processing. Returns how many files could not be read. */
-export async function addPhotos(files: File[], currency: Currency, ownership: ClothingItem['ownership'] = 'owned') {
+export async function addPhotos(files: File[], currency: Currency, ownership: ClothingItem['ownership'] = 'owned', onAdded?: (id: string) => void) {
   void navigator.storage?.persist?.().catch(() => false);
   let unreadable = 0;
   const first = -Date.now(); // One stamp per batch keeps the order the photos were picked in.
@@ -18,9 +19,10 @@ export async function addPhotos(files: File[], currency: Currency, ownership: Cl
       const photo = await packImage(originalImageId, blob);
       await db.transaction('rw', db.items, db.images, async () => {
         await db.images.add(photo);
-        await db.items.add(newItem({
-          draft: true, processing: 'queued', originalImageId, currency, ownership, sortOrder: first + i,
-        }));
+        // Someone who asks for the clothes off a person chooses what happens next, so the background stays for now.
+        const item = newItem({ draft: true, processing: onAdded ? 'done' : 'queued', originalImageId, currency, ownership, sortOrder: first + i });
+        await db.items.add(item);
+        if (onAdded) setTimeout(() => onAdded(item.id));
       });
       void processQueue();
     } catch (e) {
@@ -33,9 +35,10 @@ export async function addPhotos(files: File[], currency: Currency, ownership: Cl
 }
 
 let running = false;
+let cutting = false;
 
 export async function processQueue() {
-  if (running) return;
+  if (running || cutting) return;
   running = true;
   try {
     for (;;) {
@@ -69,7 +72,7 @@ async function readImage(id?: string) {
   return unpackImage(row);
 }
 
-async function storeFinished(item: ClothingItem, blob: Blob, processing: 'done' | 'failed') {
+async function storeFinished(item: ClothingItem, blob: Blob, processing: 'done' | 'failed', other = false) {
   const { image, thumb, pixels } = await finishImage(blob);
   const colors = extractColors(pixels);
   const [imageId, thumbId] = [uid(), uid()];
@@ -81,9 +84,9 @@ async function storeFinished(item: ClothingItem, blob: Blob, processing: 'done' 
     const old = [current.imageId, current.thumbId, current.baseImageId].filter((x) => x !== undefined && x !== current.originalImageId);
     await db.images.bulkDelete(old as string[]);
     await db.items.update(item.id, {
-      imageId, thumbId, baseImageId: undefined, edit: undefined, processing, palette: current.palette === 'hand' ? 'hand' : undefined, updatedAt: Date.now(),
+      imageId, thumbId, baseImageId: undefined, edit: undefined, processing, palette: current.palette === 'hand' && !other ? 'hand' : undefined, updatedAt: Date.now(),
       // A photo with its background still in place would give the wall's colour.
-      ...(processing === 'done' && !current.colors.length ? { colors } : {}),
+      ...(processing === 'done' && (other || !current.colors.length) ? { colors, shade: undefined } : {}),
     });
   });
 }
@@ -119,6 +122,38 @@ export async function saveEdit(id: string, edit: ColorEdit) {
     await db.images.bulkDelete(old as string[]);
     await db.items.update(id, { imageId, thumbId, baseImageId: plain ? undefined : baseId, edit: plain ? undefined : edit, colors, palette: item.palette === 'hand' ? 'hand' : 'auto2', shade: undefined, updatedAt: Date.now() });
   });
+}
+
+/** Finds the clothes on the person in an item's photo. Waits for the background work, since a phone has no room for both. */
+export async function findClothes(item: ClothingItem): Promise<Cut[]> {
+  while (running || cutting) await new Promise((r) => setTimeout(r, 250));
+  cutting = true;
+  try {
+    return await cutClothes((await normalizePhoto(await readImage(item.originalImageId ?? item.imageId))).blob);
+  } finally {
+    cutting = false;
+    void processQueue();
+  }
+}
+
+/** Makes a found garment the picture of the item. The colours are read from it, as it is not what was in the photo before. */
+export async function useCut(id: string, cut: Cut) {
+  const item = await db.items.get(id);
+  if (!item || item.deletedAt) return;
+  await storeFinished(item, cut.blob, 'done', true);
+}
+
+/** Adds another garment from the same photo as an item of its own. */
+export async function addCut(from: string, cut: Cut) {
+  const item = await db.items.get(from);
+  if (!item) return;
+  // Its own copy of the photo, so deleting one item leaves the other whole.
+  const originalImageId = uid();
+  const photo = await packImage(originalImageId, await readImage(item.originalImageId ?? item.imageId));
+  const next = newItem({ draft: true, originalImageId, currency: item.currency, ownership: item.ownership, sortOrder: item.sortOrder + 0.5 });
+  await db.transaction('rw', db.items, db.images, async () => { await db.images.add(photo); await db.items.add(next); });
+  await useCut(next.id, cut);
+  return next.id;
 }
 
 export async function retryItem(id: string) {

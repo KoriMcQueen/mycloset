@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Globe as GlobeIcon, LayoutGrid, Search, Settings2, SlidersHorizontal, X } from 'lucide-react';
+import { Globe as GlobeIcon, LayoutGrid, Search, SlidersHorizontal, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { create } from 'zustand';
@@ -19,6 +19,7 @@ import { readImportFile } from '../ui/Import';
 import { arriveAt, followLight, hasSpot, leaveFrom, revealFrom, RollingText, SPRING, SwapIcon } from '../ui/motion';
 import { useDragOrder } from '../ui/useDragOrder';
 import { Button, Chip, ChipGroup, IconButton, Photo, Sheet, toast, toggle } from '../ui/parts';
+import { SettingsButton } from '../ui/SettingsButton';
 import { isDemo } from '../ui/env';
 import { useDemo } from '../demo';
 
@@ -81,7 +82,7 @@ export function Closet({ visible }: { visible: boolean }) {
           <Title text={t('closet')} />
           {items.length > 0 && <RollingText className="text-muted" text={countItems(shown.length)} />}
         </div>
-        <IconButton label={t('settings')} onClick={() => go('options')}><Settings2 size={22} /></IconButton>
+        {!items.length && <SettingsButton />}
       </header>
 
       {wishes && (

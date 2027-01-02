@@ -1,10 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ChevronLeft, ChevronRight, TriangleAlert } from 'lucide-react';
+import { ChevronLeft, ChevronRight, UserRoundX, TriangleAlert } from 'lucide-react';
 import { db } from '../db';
 import { t, term, useLang } from '../i18n';
 import { useModelProgress } from '../lib/bg';
 import { go, goBack } from '../nav';
 import { CATEGORIES, type ClothingItem } from '../types';
+import { useCutSheet } from '../ui/CutPerson';
+import { isDemo } from '../ui/env';
 import { Button, PageHeader, Photo } from '../ui/parts';
 import { BrandInput, setCategory, TypeSelect } from '../ui/ItemFields';
 
@@ -66,6 +68,7 @@ function Draft({ item }: { item: ClothingItem }) {
           </button>
         </div>
       </div>
+      {!isDemo && settled(item) && item.originalImageId && <Button kind="quiet" className="mt-3 w-full" onClick={() => useCutSheet.setState({ id: item.id })}><UserRoundX size={20} />{t('cut_person')}</Button>}
       {item.processing === 'failed' && <p className="mt-2 flex items-center gap-2 text-sm text-alert"><TriangleAlert size={16} />{t('bg_failed')}</p>}
     </li>
   );

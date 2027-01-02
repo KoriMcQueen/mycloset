@@ -1,13 +1,15 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { AnimatePresence, motion } from 'motion/react';
-import { CalendarPlus, Camera, FileArchive, Heart, Images, Layers, MessageCircle, Plus } from 'lucide-react';
+import { CalendarPlus, Camera, UserRound, FileArchive, Heart, Images, Layers, MessageCircle, Plus } from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
 import { create } from 'zustand';
 import { db, today } from '../db';
 import { t } from '../i18n';
+import { useCutSheet } from './CutPerson';
 import { addPhotos } from '../lib/upload';
 import { go } from '../nav';
 import { isFull, readImportFile } from './Import';
+import { isDemo } from './env';
 import { Magnetic, SPRING } from './motion';
 import { CreateWays } from './CreateWays';
 import { Sheet, toast } from './parts';
@@ -27,13 +29,13 @@ export function AddMenu() {
     return () => removeEventListener('keydown', key);
   }, [open]);
 
-  const addFiles = async (list: FileList | null, ownership?: 'wishlist') => {
+  const addFiles = async (list: FileList | null, ownership?: 'wishlist', person = false) => {
     const files = [...(list ?? [])];
     close();
     if (!files.length) return;
     go('new');
     try {
-      const n = await addPhotos(files, currency, ownership);
+      const n = await addPhotos(files, currency, ownership, person ? (id) => useCutSheet.setState({ id }) : undefined);
       if (n) toast(t('unreadable', { n }));
     } catch (e) {
       if (!isFull(e)) throw e;
@@ -49,7 +51,7 @@ export function AddMenu() {
       <div className="pointer-events-none fixed inset-x-0 bottom-[calc(6px+env(safe-area-inset-bottom))] z-30 flex justify-center px-4">
         <Magnetic className="pointer-events-auto max-w-full">
           <motion.div initial={false} className="relative max-w-full overflow-hidden bg-wine text-on-wine"
-            animate={{ width: open ? 340 : 52, height: open ? 'min(520px, calc(100dvh - 90px))' : 52, borderRadius: 26 }} transition={SPRING}>
+            animate={{ width: open ? 340 : 52, height: open ? 'min(580px, calc(100dvh - 90px))' : 52, borderRadius: 26 }} transition={SPRING}>
             <AnimatePresence>
               {open && (
                 <motion.div key="menu" className="absolute inset-x-0 top-0 bottom-14 overflow-y-auto px-5 pt-3" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.1 } }} transition={SPRING}>
@@ -60,6 +62,11 @@ export function AddMenu() {
                   <Row icon={<Camera size={22} />} title={t('take_photo')}>
                     <input id="camera" type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => void addFiles(e.target.files)} />
                   </Row>
+                  {!isDemo && (
+                    <Row icon={<UserRound size={22} />} title={t('from_person')} hint={t('from_person_hint')}>
+                      <input id="person" type="file" accept="image/*" className="sr-only" onChange={(e) => void addFiles(e.target.files, undefined, true)} />
+                    </Row>
+                  )}
                   <Row icon={<Heart size={22} />} title={t('add_wishlist')}>
                     <input id="wish" type="file" accept="image/*" multiple className="sr-only" onChange={(e) => void addFiles(e.target.files, 'wishlist')} />
                   </Row>

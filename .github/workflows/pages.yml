@@ -27,9 +27,9 @@ jobs:
         id: model
         with:
           path: public/model
-          key: model-${{ hashFiles('scripts/prepare-model.mjs', 'package-lock.json') }}
+          key: model-${{ hashFiles('scripts/prepare-model.mjs', 'scripts/pack-cloth.py', 'package-lock.json') }}
       - if: steps.model.outputs.cache-hit != 'true'
-        run: npm run model
+        run: pip install -q onnx==1.17.0 onnxruntime==1.20.1 && npm run model
       - run: npm test
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
