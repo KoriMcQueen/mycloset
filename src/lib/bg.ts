@@ -14,8 +14,10 @@ function helper<T>(make: () => Worker) {
   let worker: Worker | undefined;
   let idle: ReturnType<typeof setTimeout> | undefined;
   let nextId = 0;
+  let abort: (() => void) | undefined;
   const stop = () => {
     clearTimeout(idle);
+    abort?.();
     worker?.terminate();
     worker = undefined;
     useModelProgress.setState({ ratio: undefined });
@@ -29,6 +31,7 @@ function helper<T>(make: () => Worker) {
       let silence: ReturnType<typeof setTimeout>;
       const finish = (done: () => void) => {
         clearTimeout(silence);
+        abort = undefined;
         active.removeEventListener('message', onMessage);
         active.removeEventListener('error', onError);
         done();
@@ -51,6 +54,8 @@ function helper<T>(make: () => Worker) {
           fail(data.error ?? 'worker-failed');
         }
       };
+      // Stopped in the middle, the one who waits has to hear of it.
+      abort = () => finish(() => reject(new Error('stopped')));
       active.addEventListener('message', onMessage);
       active.addEventListener('error', onError);
       listen();
@@ -66,5 +71,6 @@ const clothes = helper<Cut[]>(() => new Worker(new URL('./cloth.worker.ts', impo
 
 // A phone has no room for both models at once, so starting one lets go of the other.
 export const removeBg = (blob: Blob) => { clothes.stop(); return background.run({ blob, publicPath: base() }); };
+export const stopCutting = () => clothes.stop();
 /** The garments a person in the photo wears, each on its own without the person. */
 export const cutClothes = (blob: Blob) => { background.stop(); return clothes.run({ blob, base: base() }); };

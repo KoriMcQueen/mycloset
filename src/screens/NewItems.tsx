@@ -1,13 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ChevronLeft, ChevronRight, UserRoundX, TriangleAlert } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Trash2, TriangleAlert, UserRoundX } from 'lucide-react';
 import { db } from '../db';
 import { t, term, useLang } from '../i18n';
 import { useModelProgress } from '../lib/bg';
 import { go, goBack } from '../nav';
 import { CATEGORIES, type ClothingItem } from '../types';
-import { useCutSheet } from '../ui/CutPerson';
+import { dropDraft, useCutSheet } from '../ui/CutPerson';
 import { isDemo } from '../ui/env';
-import { Button, PageHeader, Photo } from '../ui/parts';
+import { Button, IconButton, PageHeader, Photo } from '../ui/parts';
 import { BrandInput, setCategory, TypeSelect } from '../ui/ItemFields';
 
 const settled = (i: ClothingItem) => i.processing === 'done' || i.processing === 'failed';
@@ -62,10 +62,13 @@ function Draft({ item }: { item: ClothingItem }) {
               {CATEGORIES.map((c) => <option key={c} value={c}>{term(c)}</option>)}
             </select>
           )}
+          <div className="flex items-center justify-between">
           <button type="button" onClick={() => go(`item-${item.id}`)} className="flex min-h-11 items-center gap-2">
             {item.colors.map((c) => <span key={c.name} className="size-5 rounded-full border border-line" style={{ background: c.hex }} />)}
             <span className="text-muted">{t('details')}</span><More size={18} className="text-muted" />
           </button>
+          <IconButton label={t('delete')} onClick={() => dropDraft(item.id)}><Trash2 size={20} /></IconButton>
+          </div>
         </div>
       </div>
       {!isDemo && settled(item) && item.originalImageId && <Button kind="quiet" className="mt-3 w-full" onClick={() => useCutSheet.setState({ id: item.id })}><UserRoundX size={20} />{t('cut_person')}</Button>}
